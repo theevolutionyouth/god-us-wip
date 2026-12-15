@@ -244,6 +244,20 @@
 <div id="rotate">Please turn your phone upright</div>
 
 <script>
+/* UPDATE CHECK: Home Screen apps on iPhone can keep an old copy of this page for a long time.
+   On opening, ask the site for its current page; if its BUILD differs, load it under a fresh address (?v=...).
+   Change BUILD every time a new version is uploaded. */
+const BUILD = '2026-12-15.5';
+(function checkUpdate() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  fetch('index.html?check=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+    const m = t.match(/const BUILD = '([^']+)'/);
+    if (!m || m[1] === BUILD) return;
+    const key = 'godus-upd-' + m[1];
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
+    location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash);
+  }).catch(() => {});
+})();
 /* =========================================================================
    SETTINGS YOU CAN EDIT
    ========================================================================= */
