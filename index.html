@@ -1398,10 +1398,10 @@ function buildPages(page) {
   const hot = (key, x, y, w, h, label) => `<a href="${LINKS[key]}" target="_blank" rel="noopener noreferrer" aria-label="${label}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></a>`;
   el.innerHTML = `
     <div class="pages">
-      <div class="page"><img src="img/prayer-bg.jpg" alt="">
-        <div class="prayer" role="article" aria-label="Prayer">${PRAYER}
+      <div class="page"><img src="img/prayer-2.jpg" alt="Prayer">   <!-- the prayer slide with the words built in -->
+        <div class="prayer" role="article" aria-label="Prayer" hidden>${PRAYER}
         </div></div>
-      <div class="page"><img src="img/whatsnext.jpg" alt="What's next?"></div>
+      <div class="page"><img src="img/whatsnext-2.jpg" alt="What's next?"></div>
       <div class="page"><img src="img/resources.jpg" alt="Resources">
         ${hot('bible', 50, 35.2, 18, 7, 'Bible App')}
         ${hot('instagram', 16, 54.3, 15, 7, 'Instagram')}
