@@ -93,7 +93,7 @@
 
   /* Chrome */
   #chrome { position: absolute; inset: 0; z-index: 80; pointer-events: none; }
-  #menuBtn { position: absolute; left: 4.2%; top: calc(var(--inset-top, 0px) + 12px); width: 9%; aspect-ratio: 1461/1095;
+  #menuBtn { position: absolute; left: 4.2%; top: calc(var(--inset-top, 0px) + 10px); width: 9%; aspect-ratio: 1461/1095;
     pointer-events: auto; background: none; border: 0; padding: 0; }
   #menuBtn::after { content: ""; position: absolute; inset: -10px; }   /* bigger touch target */
   #menuBtn img { width: 100%; display: block; }
@@ -137,7 +137,7 @@
   @keyframes bob { 50% { transform: translate(-50%, -50%) scale(1.04); } }
 
   .picker .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .picker .title { position: absolute; left: 50%; top: 10.5%; width: 84%; transform: translate(-50%, -50%); }
+  .picker .title { position: absolute; left: 50%; top: 13%; width: 84%; transform: translate(-50%, -50%); }
   .picker .car { position: absolute; inset: 0; }
   .picker .car img { position: absolute; transform: translateX(-50%); object-fit: contain; object-position: 50% 100%;
     transition: left .45s var(--ease), top .45s var(--ease), width .45s var(--ease), height .45s var(--ease), opacity .45s ease; }
@@ -382,9 +382,10 @@ document.addEventListener('click', resumePending, true);
 const view = document.getElementById('view');
 const stage = document.getElementById('stage');
 const AR = 750 / 1624;
-const SAFE = { x0: .05, x1: .95, y0: .065, y1: .94 };  // part of the artwork with words/buttons: always fully visible (top: the avatar title)
-// newer iPhones blur and darken a band reaching about 20 pt below the status bar in Home Screen apps: keep words out of it
-const TOP_BLUR = 26;
+const SAFE = { x0: .05, x1: .95, y0: .06, y1: .94 };   // part of the artwork with words/buttons: always fully visible
+// newer iPhones blur and darken a band below the status bar in Home Screen apps: the picture stays full size (no side
+// borders), only the menu and progress bar (and the avatar title, see .picker .title) sit lower, clear of the blur
+const TOP_BLUR = 12;
 const insetProbe = document.createElement('div');
 insetProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
   'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
@@ -402,7 +403,6 @@ function layout() {
   // Home Screen app on iPhone: innerHeight can leave out the strip under the home bar, so use the full screen
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const vw = innerWidth, vh = standalone && screen.width === vw ? Math.max(innerHeight, screen.height) : innerHeight, ins = insets();
-  if (ins.t > 20) ins.t += TOP_BLUR;                                 // status bar + its blur
   const uw = vw - ins.l - ins.r, uh = vh - ins.t - ins.b;           // usable area
   // fill the screen as far as possible (trimming plain edges of the art), but never so far that any
   // words or buttons (the SAFE box) are cut off or sit under the status bar / home bar; spare space is tinted
@@ -424,7 +424,7 @@ function layout() {
   const cw = Math.min(vw, x + w) - cx, ch = Math.min(vh, y + h) - cy;
   ['chrome', 'sidebar', 'settings'].forEach(id => Object.assign(document.getElementById(id).style,
     { left: cx + 'px', top: cy + 'px', width: cw + 'px', height: ch + 'px', right: 'auto', bottom: 'auto' }));
-  view.style.setProperty('--inset-top', Math.max(0, ins.t - cy) + 'px');
+  view.style.setProperty('--inset-top', Math.max(0, ins.t + (ins.t > 20 ? TOP_BLUR : 0) - cy) + 'px');
   view.style.setProperty('--inset-bottom', Math.max(0, (cy + ch) - (vh - ins.b)) + 'px');
   view.style.fontSize = (cw / 100) + 'px';
   view.classList.toggle('letterbox', x > 0.5 || y > 0.5);
