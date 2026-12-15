@@ -301,7 +301,7 @@ function makeAlpha(v) {
     return true;
   };
   const draw = () => {
-    if (!v.getAttribute('src') || v.readyState < 2 || !v.videoWidth) return;
+    if (!wrap.isConnected || !v.getAttribute('src') || v.readyState < 2 || !v.videoWidth) return;
     if (cv.width !== v.videoWidth) { cv.width = v.videoWidth; cv.height = v.videoHeight >> 1; if (gl) gl.viewport(0, 0, cv.width, cv.height); }
     if (!gl && !setup()) return;
     gl.viewport(0, 0, cv.width, cv.height);
@@ -314,6 +314,7 @@ function makeAlpha(v) {
   else { const loop = () => { if (v._gone) return; if (!v.paused) draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   ['loadeddata', 'seeked'].forEach(e => v.addEventListener(e, draw));
   wrap._whenDrawn = cb => waiters.push(cb);
+  wrap._draw = draw;
   v._free = () => { v._gone = true; waiters = []; const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); gl = null; };
   return wrap;
 }
@@ -505,18 +506,32 @@ function addLayer(spec, token) {
     el.style.zIndex = spec.z || 0;
     if (spec.flip) el.style.transform = 'scaleX(-1)';   // mirrored, as in the original
     const onEnd = () => {
-      // the last picture simply stays on screen (no seeking back: that showed a stray earlier frame on iPhone)
+      // loop: a background still moving when it ends carries on with its seamless loop clip (made by mkloop.py, which
+      // starts on the very picture the clip ends on), for as long as the layer is on screen - even in later steps
+      if (spec.loop && !rec.queue.length && !rec.looping) startLoop();
+      // otherwise the last picture simply stays on screen (no seeking back: that showed a stray earlier frame on iPhone)
       if (token !== stepToken && !spec.persist) return;
       if (rec.queue.length) {
         const next = takeVideo(rec.queue.shift());
         next.className = next._v ? 'layer alpha' : 'layer'; next.style.zIndex = spec.z || 0; next.dataset.id = spec.id; setRate(vid(next), spec.rate);
         vid(next).addEventListener('ended', onEnd); watchCut(vid(next));
-        el.after(next);
+        el.after(next); if (next._draw) next._draw();
         if (spec.box) placeBox(next, spec.box);
         const swap = () => { if (rec.el === next) return; const prev = el; el = rec.el = next; release(prev); prev.remove(); };
         afterPainted(next, swap);
         safePlay(vid(next));
       } else { rec.done = true; fire(rec, 'done'); }
+    };
+    const startLoop = () => {
+      rec.looping = true;
+      const next = takeVideo(spec.loop[0]), nv = vid(next);
+      next.className = next._v ? 'layer alpha' : 'layer'; next.style.zIndex = spec.z || 0; next.dataset.id = spec.id;
+      if (spec.flip) next.style.transform = 'scaleX(-1)';
+      if (spec.box) placeBox(next, spec.box);
+      nv.loop = true; setRate(nv, spec.rate);
+      el.after(next); if (next._draw) next._draw();
+      afterPainted(next, () => { if (rec.el === next) return; const prev = el; el = rec.el = next; rec.loopFrom = spec.loop[1]; release(prev); prev.remove(); });
+      safePlay(nv);
     };
     // cut: { clipName: seconds } ends that clip early (skips a long still ending)
     const watchCut = v => { const c = spec.cut && spec.cut[v.dataset.name]; if (!c) return;
@@ -567,6 +582,7 @@ function addLayer(spec, token) {
   else start();
 
   layersEl.appendChild(el);
+  if (el._draw) el._draw();
   if (old) {
     // keep the old one under the new one until the new one is showing
     let killed = false;
@@ -581,6 +597,7 @@ function addLayer(spec, token) {
   }
   return rec;
 }
+const clipTime = r => (vid(r.el).currentTime || 0) + (r.loopFrom || 0);
 function setRate(v, r) { v.defaultPlaybackRate = v.playbackRate = (r || 1) * SPEED; }
 function on(rec, evt, fn) { rec.listeners.push([evt, fn]); if (evt === 'done' && rec.done && rec.spec.type !== 'video') fn(); }
 function fire(rec, evt) { rec.listeners.filter(l => l[0] === evt).forEach(l => l[1]()); }
@@ -590,7 +607,7 @@ function syncCaptions() {
   const f = FRAMES[fi], step = f && f.steps[si];
   if (!step || !step.captions) return;
   const bg = L.bg; if (!bg || bg.spec.type !== 'video') return;
-  const t = vid(bg.el).currentTime || 0;
+  const t = clipTime(bg);
   const c = step.captions.find(c => t >= c[0] && t < c[1]);
   setText(c ? c[2] : '', step.theme || f.theme);
 }
@@ -611,7 +628,13 @@ function frameProgress() {
       part = (performance.now() - stepStart) / ms;
     }
   }
-  return Math.max(0, Math.min(1, (si + Math.max(0, Math.min(1, part))) / n));
+  // Frame 6 can be visited life-first or death-first: count sides seen, so the bar never runs backwards
+  let at = si;
+  if (f.key === 'f6' && step && si >= 1) {
+    const sides = ['life', 'death'].filter(k => frameState.seen.has(k)).length;
+    if (step.name === 'choose' && sides) { at = 2; part = 1; } else if (step.name !== 'choose') at = 1 + sides;
+  }
+  return Math.max(0, Math.min(1, (at + Math.max(0, Math.min(1, part))) / n));
 }
 
 /* Sync clock: layers with show:[from, to] follow a video's playhead */
@@ -633,7 +656,7 @@ function tick() {
   // rates: [[from, to, rate], ...] in clip time: play parts of a clip faster or slower
   for (const id in L) {
     const r = L[id]; if (!r.spec.rates || r.spec.type !== 'video') continue;
-    const v = vid(r.el), t = v.currentTime, seg = r.spec.rates.find(x => t >= x[0] && t < x[1]);
+    const v = vid(r.el), t = clipTime(r), seg = r.spec.rates.find(x => t >= x[0] && t < x[1]);
     const want = (seg ? seg[2] : (r.spec.rate || 1)) * SPEED;
     if (Math.abs(v.playbackRate - want) > .01) v.playbackRate = want;
   }
@@ -645,7 +668,7 @@ function tick() {
     if (!s.show) continue;
     const sync = L[s.sync || 'bg'];
     if (!sync || sync.spec.type !== 'video') continue;
-    const t = vid(sync.el).currentTime || 0;
+    const t = clipTime(sync);
     const inside = t >= s.show[0] && t < s.show[1];
     if (inside && !r.started) r.start();
     if (inside !== r.el.classList.contains('on') && r.started) {
@@ -829,13 +852,20 @@ function setText(html, theme) {
   if (html === undefined) return;
   if (html) textEl.className = theme === 'light' ? 'light' : 'dark';
   if (html === curText) return;
+  // a line added under the words already showing (e.g. FREE WILL): keep those words still, wipe in only the new ones
+  const prev = curText, extends_ = !!(prev && html && html.startsWith(prev) && textEl.children.length);
   curText = html;
-  const st = mode === 'story' && FRAMES[fi] && FRAMES[fi].steps[si], quick = !!(st && st.quick);
-  [...textEl.children].forEach(c => { c.classList.remove('on'); setTimeout(() => c.remove(), quick ? 300 : 700); });
+  const st = mode === 'story' && FRAMES[fi] && FRAMES[fi].steps[si], quick = !!(st && st.quick) && !extends_;
+  [...textEl.children].forEach(c => { c.classList.remove('on'); if (extends_) c.remove(); else setTimeout(() => c.remove(), quick ? 300 : 700); });
   if (!html) return;
   const t = document.createElement('div');
   t.className = 't' + (quick ? ' quick' : ''); t.innerHTML = html;
   if (!quick) splitLetters(t);
+  if (extends_) {
+    const pre = document.createElement('div'); pre.innerHTML = prev; splitLetters(pre);
+    const n = pre.querySelectorAll('.ch').length;
+    [...t.querySelectorAll('.ch')].slice(0, n).forEach(x => { x.style.transition = 'none'; x.style.webkitMaskPosition = x.style.maskPosition = '0 0'; });
+  }
   textEl.appendChild(t);
   setTimeout(() => t.classList.add('on'), quick ? 200 : 350);
 }
@@ -935,7 +965,7 @@ const WORDS_DOWN = { left: 0, top: .19, w: 1 };
 
 const FRAMES = [
   { key: 'f2', theme: 'dark', steps: [
-    { add: [V('bg', 'f2'), AV('avA', 'front', { show: [0, 6.6] }), AV('avB', 'shore2', { show: [18.4, 999], walk: true, z: 21 })],
+    { add: [V('bg', 'f2-a', { loop: ['f2-loop', 21.5] }), AV('avA', 'front', { show: [0, 6.6] }), AV('avB', 'shore2', { show: [18.4, 999], walk: true, z: 21 })],
       captions: [[0, 6, 'In the beginning,<br>God created everything'], [7.1, 11, 'Shaping mountains<br>& oceans,'],
                  [11.7, 15, 'filling the world with life,'], [15.4, 999, 'making <b>You + Me</b>']],
       ready: 'bg', advance: 'swipe' },
@@ -951,33 +981,27 @@ const FRAMES = [
     { text: 'and God breathed<br>life into us', ready: 3.2, advance: 'auto' },   // the face (f3-7) is the end of the same clip
     { text: 'and God breathed<br>life into us', clear: true, hardCut: true, add: [V('bg', 'f3-8'), V('hand', 'f3-9', { z: 3 }), AV('av', 'shore3', { delay: 2.5, z: 2 })], ready: 4.5, advance: 'swipe' },
   ]},
-  { key: 'f4', theme: 'light', steps: [ { text: null, add: [V('bg', 'f4')], ready: 'bg', advance: 'swipe' } ]},
-  { key: 'f5', theme: 'light', steps: [ { add: [V('bg', 'f5', { rate: 1.3 })], ready: 'bg', advance: 'swipe',
+  { key: 'f4', theme: 'light', steps: [ { text: null, add: [V('bg', 'f4-a', { loop: ['f4-loop', 15] })], ready: 'bg', advance: 'swipe' } ]},
+  { key: 'f5', theme: 'light', steps: [ { add: [V('bg', 'f5-a', { loop: ['f5-loop', 9.2], rate: 1.3 })], ready: 'bg', advance: 'swipe',
     captions: [[0, 5.7, 'Then, God<br>gave us a mission'], [6.6, 999, 'to care for<br>everyone and everything<br>in creation']] } ]},
   { key: 'f6', theme: 'dark', steps: [
-    // "FREE WILL" is added after a moment; the colourful branch starts growing and carries on into the choice
+    // Each scene is ONE ready-made video (f6-scene-*.mp4): background, branch, LIFE/DEATH words and the word clips are
+    // baked together with their original delays and fades, so the phone plays one video instead of five or six at once.
+    // f6-scene-free carries on into the choice: its small LIFE/DEATH words appear at 4.6, when the choice step starts.
     { name: 'freewill', text: 'But God also gave us', timed: [[2.8, 'But God also gave us<br><span class="big">FREE WILL</span>']],
-      add: [V('bg', 'f6-1'), V('branch', 'f6-4', { z: 2, box: BRANCH_LOW, delay: 1.9 })], ready: 4.6, advance: 'auto' },
+      add: [V('bg', 'f6-scene-free-a', { loop: ['f6-scene-free-loop', 16.3] })], ready: 4.6, advance: 'auto' },
     { name: 'choose', text: 'We could choose between', clear: (f) => f.seen.has('life') || f.seen.has('death'),
-      build: (f) => {
-        const back = f.seen.has('life') || f.seen.has('death');
-        return [
-          // coming back: the end picture of the free-will scene as a still (a paused clip often isn't painted on iPhone)
-          back && IMG('bg', 'f6-1-end.jpg', .5, .5, 1, { z: 1 }),
-          back && (f.seen.has('life') ? V('branch', 'f6-5', { z: 2, delay: .6 }) : V('branch', 'f6-4', { z: 2, box: BRANCH_LOW, delay: .6 })),
-          V('life', 'f6-2', { z: 5, box: SMALL_LIFE }),
-          V('death', 'f6-3', { z: 5, box: SMALL_DEATH }),
-        ].filter(Boolean);
-      },
+      // coming back: the choice scene again, with the branch of the side already seen
+      build: (f) => (f.seen.has('life') || f.seen.has('death'))
+        ? [f.seen.has('life') ? V('bg', 'f6-scene-back-life-a', { loop: ['f6-scene-back-life-loop', 13.1] })
+                              : V('bg', 'f6-scene-back-death-a', { loop: ['f6-scene-back-death-loop', 13.1] })] : [],
       ready: 1.5, advance: 'choice',
       targets: [ { id: 'life', rect: [.03, .145, .42, .325], go: 'life' }, { id: 'death', rect: [.58, .135, .9, .325], go: 'death' } ] },
     { name: 'life', clear: true, text: null, theme: 'light',
-      add: [V('bg', 'f6-8'), V('branch', 'f6-6', { z: 2, delay: .6 }), V('life', 'f6-2', { z: 5, delay: 2.5 }),
-            V('w1', 'f6-10', { z: 6, delay: 3.75, box: LIFE_WORDS }), V('w2', 'f6-11', { z: 7, delay: 6.9, box: LIFE_WORDS })],
+      add: [V('bg', 'f6-scene-life-a', { loop: ['f6-scene-life-loop', 18.6] })], extra: [[2, () => preload('f6-scene-back-life-a')]],
       ready: 11.25, advance: 'swipe', hint: { x: .78, y: .94 }, next: (f) => f.seen.has('death') ? null : 'choose' },
     { name: 'death', clear: true, text: null, theme: 'dark',
-      add: [V('bg', 'f6-9'), V('branch', 'f6-7', { z: 2 }), V('death', 'f6-3', { z: 5, delay: 2.5 }),
-            V('w1', 'f6-12', { z: 6, delay: 3.75, box: { left: .07, top: .155, w: .84 } }), V('w2', 'f6-13', { z: 7, delay: 5.6, box: { left: .17, top: .11, w: .83 } }), V('w3', 'f6-14', { z: 8, delay: 7.5, box: { left: .15, top: .21, w: .83 } })],
+      add: [V('bg', 'f6-scene-death-a', { loop: ['f6-scene-death-loop', 19.0] })], extra: [[2, () => preload('f6-scene-back-death-a')]],
       ready: 9.4, advance: 'swipe', hint: { x: .5, y: .9 }, hintColor: 'white', next: (f) => f.seen.has('life') ? null : 'choose' },
   ]},
   // the background is mirrored as in the original; after the first tap the whole scene zooms in (1.37x)
@@ -1002,7 +1026,7 @@ const FRAMES = [
     { clear: true, add: [V('bg', 'f12-2')], ready: 'bg', advance: 'tap', early: 4, hint: { x: .55, y: .45 }, captions: [[.2, 999, 'Jesus healed the sick,<br>gave sight to the blind<br>and touched people<br>everyone else avoided']] },
     { clear: true, add: [V('bg', 'f12-3')], ready: 'bg', advance: 'tap', early: 4, hint: { x: .55, y: .45 }, captions: [[.2, 999, 'Jesus gave meaning<br>& purpose to the tired<br>and discouraged']] },
     { clear: true, add: [V('bg', 'f12-4')], ready: 'bg', advance: 'tap', early: 4, hint: { x: .55, y: .45 }, captions: [[.2, 999, 'Jesus sat with<br>the rejected and<br>cared for the poor']] },
-    { clear: true, theme: 'light', add: [V('bg', 'f12-5'), AV('av', 'front', { delay: 1.5 })], ready: 'bg', advance: 'swipe', captions: [[.2, 999, 'And Jesus showed people<br>that life can have more<br>meaning and purpose']] },
+    { clear: true, theme: 'light', add: [V('bg', 'f12-5-a', { loop: ['f12-5-loop', 4] }), AV('av', 'front', { delay: 1.5 })], ready: 'bg', advance: 'swipe', captions: [[.2, 999, 'And Jesus showed people<br>that life can have more<br>meaning and purpose']] },
   ]},
   { key: 'f13', theme: 'light', steps: [
     { add: [V('bg', 'f13'), AV('av', 'front'), IMG('jt', 'john-title.png', .5, .256, .42, { delay: 2 })], ready: 5.5, advance: 'tap', hint: { x: .62, y: .30 }, captions: [[.3, 999, 'Most importantly,<br>Jesus reintroduced us to God']] },
@@ -1013,19 +1037,19 @@ const FRAMES = [
   { key: 'f15', theme: 'dark', steps: [ { add: [V('bg', 'f15')], ready: 'bg', advance: 'swipe', hintColor: 'white',
     captions: [[0, 4.6, 'But because Jesus is God,'], [5, 999, 'Jesus rose from the dead<br>on the third day']] } ]},
   { key: 'f16', theme: 'light', steps: [
-    { add: [V('bg', 'f16-1'), AV('av', 'f16')], ready: 'bg', early: 4.1, advance: 'swipe' },
+    { add: [V('bg', 'f16-1-a', { loop: ['f16-1-loop', 4] }), AV('av', 'f16')], ready: 'bg', early: 4.1, advance: 'swipe' },
   ]},
   { key: 'f17', theme: 'light', steps: [
     // the man at the bottom right gets his orb too (f17-2); after a moment the two turn and move up the path (back view)
     // they turn round, walk a little up the path, and the light passes to the man at the bottom right (his orb fades in)
-    { add: [V('bg', 'f17-1'), AV('av', 'f17a')],
+    { add: [V('bg', 'f17-1-a', { loop: ['f17-1-loop', 4] }), AV('av', 'f17a')],
       extra: [[2.75, () => moveAvatars('av', 'f17a2', { back: true, turn: .36, step: true, small: true, tagAfter: true,
                  per: { you: { turnAt: 0, delay: .76, dur: 1.6 }, friend: { turnAt: .24, delay: 1.4, dur: 1.2 } } })],
               [4.4, () => { const r = addLayer({ id: 'manorb', type: 'html', z: 19, build: () => stageOrb(.808, .790, .226) }, stepToken);
                  r.el.style.transition = 'opacity 1s ease'; playOrbs(r.el); }]],
       ready: 'bg', advance: 'swipe', captions: [[.2, 999, 'We are called to love people<br>and the world around us,<br>just like Jesus did']] },
     { clear: true, text: 'And we find our way<br>back to God again',
-      add: [V('bg', 'f17-3'), AV('av', 'f17b'), IMG('jt', 'jer-title.png', .5, .256, .58, { delay: 2 })], ready: 5.5, advance: 'tap', hint: { x: .62, y: .30 } },
+      add: [V('bg', 'f17-3-a', { loop: ['f17-3-loop', 4] }), AV('av', 'f17b'), IMG('jt', 'jer-title.png', .5, .256, .58, { delay: 2 })], ready: 5.5, advance: 'tap', hint: { x: .62, y: .30 } },
     { add: [IMG('jv', 'jer-verse.png', .5, .43, .84)], ready: 12, advance: 'swipe', hint: { x: .5, y: .67 } },
     { text: 'We are awakened to our<br>Goodness + Greatness<br>once more', remove: ['jt', 'jv'], ready: 2.5, advance: 'swipe' },
   ]},
@@ -1033,11 +1057,12 @@ const FRAMES = [
     // one line per tap (time to read): Jesus in profile (f18-2) first; on the second line Jesus facing front (f18-1)
     // fades in and the avatars fade to their new places. Lines change with a quick fade (quick: true).
     { quick: true, text: 'Jesus invites us to<br>partner with God to<br>make this world better',
-      add: [V('bg', 'f18-2'), AV('av', 'f18a', { delay: .3 })], extra: [[.3, () => preload('f18-1')]],
+      add: [V('bg', 'f18-2'), AV('av', 'f18a', { delay: .3 })], extra: [[.3, () => { preload('f18-1-a'); preload('f18-1-loop'); }]],
       ready: 4, advance: 'tap', hint: { x: .5, y: .88 } },
     { quick: true, text: 'That’s why I chose to<br>invite Jesus to be the<br>LORD of my life',
-      extra: [[0, () => { const b = addLayer(V('bg2', 'f18-1', { z: 1 }), stepToken); b.el.style.opacity = 0;
-               afterPainted(b.el, () => { b.el.style.transition = 'opacity 1.2s ease'; requestAnimationFrame(() => { b.el.style.opacity = ''; }); });
+      extra: [[0, () => { const b = addLayer(V('bg2', 'f18-1-a', { z: 1, loop: ['f18-1-loop', 4] }), stepToken); b.el.style.opacity = 0;
+               afterPainted(b.el, () => { b.el.style.transition = 'opacity 1.2s ease'; requestAnimationFrame(() => { b.el.style.opacity = ''; });
+                 setTimeout(() => { const o = L.bg; if (o && L.bg2 === b) { L.bg = b; delete L.bg2; releaseIn(o.el); o.el.remove(); } }, 1400); });
                const av = L.av && L.av.el; if (!av) return;
                av.style.transition = 'opacity .45s ease'; av.style.opacity = 0;
                setTimeout(() => { moveAvatars('av', 'f18b', { dur: .01 }); setTimeout(() => { av.style.transition = 'opacity .9s ease'; av.style.opacity = 1; }, 300); }, 480); }]],
@@ -1081,7 +1106,7 @@ const curStep = () => curFrame().steps[si];
 function stepClips(step, f) {
   const specs = step.build ? step.build(f || { seen: new Set() }) : (step.add || []);
   const out = [];
-  specs.forEach(s => { if (s.type === 'video') { out.push(s.src); (s.chain || []).forEach(c => out.push(c)); } });
+  specs.forEach(s => { if (s.type === 'video') { out.push(s.src); (s.chain || []).forEach(c => out.push(c)); if (s.loop) out.push(s.loop[0]); } });
   return out;
 }
 function preloadAround() {
