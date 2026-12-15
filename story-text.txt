@@ -1,0 +1,230 @@
+# GOD + US — STORY WORDS
+# Edit the words here, save, then reload the app to see the change.
+#
+# HOW IT WORKS
+#   • Every line under a [label] is one line on screen. Press Enter to start a new line.
+#   • **two stars** around words make them bold.  !!two exclamation marks!! make them big and bold.
+#   • Lines starting with # are notes. The app ignores them.
+#   • Don't rename the [labels]: the app uses them to find each line.
+#
+# ADJUST ONE LINE (optional): add any of these under its [label]
+#   @size 5.4        text size (the normal size is set under [Settings])
+#   @spacing 1.2     line spacing for this line only
+#   @down 1.5        move it down (in % of the screen height; use -1.5 to move it up)
+
+[Settings]
+# size of all story text (bigger number = bigger text)
+size = 6.67
+# space between lines (1 = tight, 1.5 = loose)
+line spacing = 1.2
+# space between letters (0 = normal; -0.02 = tighter)
+letter spacing = 0
+# 300 light, 400 regular, 500 medium, 700 bold
+weight = 400
+# how far down the screen the words start (% of the screen height)
+top = 11.4
+# prayer page
+prayer size = 4.6
+prayer line spacing = 1.33
+
+
+# ---------- FRAME 2 ----------
+[Frame 2 - 1]
+In the beginning,
+God created everything
+
+[Frame 2 - 2]
+He shaped
+mountains & oceans
+
+[Frame 2 - 3]
+filled the world with life
+
+[Frame 2 - 4]
+and made **You + Me**
+
+
+# ---------- FRAME 3 ----------
+[Frame 3 - 1]
+Humans were made unique
+
+[Frame 3 - 2]
+because God designed us
+in His likeness
+
+[Frame 3 - 3]
+and breathed
+life into us
+
+
+# ---------- FRAME 5 ----------
+[Frame 5 - 1]
+Then, God
+gave us a mission
+
+[Frame 5 - 2]
+to care for everyone and
+everything in creation
+
+
+# ---------- FRAME 6 ----------
+[Frame 6 - 1]
+But God also gave us
+!!FREE WILL!!
+
+[Frame 6 - 2]
+We could choose between
+
+
+# ---------- FRAME 7 ----------
+[Frame 7 - 1]
+Humans chose badly
+
+[Frame 7 - 2]
+**“I don’t need God”**
+
+[Frame 7 - 3]
+**“I will decide what’s ‘good’**
+**and what’s ‘evil’”**
+
+[Frame 7 - 4]
+**“I come first”**
+
+[Frame 7 - 5]
+That was when the connection
+between us and God broke
+
+
+# ---------- FRAME 9 ----------
+[Frame 9 - 1]
+We became less than
+who we were made to be
+
+
+# ---------- FRAME 11 ----------
+[Frame 11 - 1]
+God sent Jesus,
+His son made human,
+
+[Frame 11 - 2]
+to live among us and
+show us God’s way again
+
+
+# ---------- FRAME 12 ----------
+[Frame 12 - 1]
+Jesus challenged the way
+things were, and stood up
+against unfairness
+
+[Frame 12 - 2]
+He healed the sick,
+gave sight to the blind,
+and touched people
+everyone else avoided
+
+[Frame 12 - 3]
+Jesus also gave meaning
+& purpose to the tired
+and discouraged
+
+[Frame 12 - 4]
+sat with the rejected,
+cared for the poor
+
+[Frame 12 - 5]
+And showed people
+that life can have more
+meaning and purpose
+
+
+# ---------- FRAME 13 ----------
+[Frame 13 - 1]
+Most importantly,
+Jesus reintroduced us to God
+
+
+# ---------- FRAME 14 ----------
+[Frame 14 - 1]
+Then, in the greatest act
+of love... Jesus died for us
+
+
+# ---------- FRAME 15 ----------
+[Frame 15 - 1]
+But because Jesus is God,
+
+[Frame 15 - 2]
+He rose from the dead
+on the third day
+
+
+# ---------- FRAME 17 ----------
+[Frame 17 - 1]
+We are called to love people
+and the world around us,
+just like Jesus did
+
+[Frame 17 - 2]
+And we find our way
+back to God again
+
+[Frame 17 - 3]
+We are awakened to our
+Goodness + Greatness
+once more
+
+
+# ---------- FRAME 18 ----------
+[Frame 18 - 1]
+Jesus invites us to
+partner with God to
+make this world better
+
+[Frame 18 - 2]
+That’s why I chose to
+invite Jesus to be the
+LORD of my life
+
+[Frame 18 - 3]
+That’s why we gather
+together at church to
+remember, grow and
+live more like Jesus
+
+[Frame 18 - 4]
+And that’s the Christian
+story of **God + Us** and
+why I follow Jesus
+
+[Frame 18 - 5]
+Do you want to have a
+relationship with Jesus?
+
+
+# ---------- PRAYER PAGE ----------
+# leave an empty line between paragraphs
+[Prayer]
+Dear Jesus,
+
+Thank You for loving me
+and giving Your life
+in exchange for mine.
+
+I want to know You
+and live by Your example.
+I want to hear Your voice
+and be changed.
+
+Forgive me for the wrong
+things I’ve thought and done.
+Help me to choose goodness
+in my broken humanity.
+
+Step into my heart.
+
+Teach me how I can
+do my part in Your plan
+for a better world.
+
+Amen.

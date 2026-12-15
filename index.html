@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
+<title>God + Us</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="God + Us">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  @font-face { font-family: "Neue Montreal"; src: url(fonts/NeueMontreal-Light.otf) format("opentype"); font-weight: 300; font-display: block; }
+  @font-face { font-family: "Neue Montreal"; src: url(fonts/NeueMontreal-Regular.otf) format("opentype"); font-weight: 400; font-display: block; }
+  @font-face { font-family: "Neue Montreal"; src: url(fonts/NeueMontreal-Medium.otf) format("opentype"); font-weight: 500; font-display: block; }
+  @font-face { font-family: "Neue Montreal"; src: url(fonts/NeueMontreal-Bold.otf) format("opentype"); font-weight: 700; font-display: block; }
+  :root { --ease: cubic-bezier(.3,.7,.3,1); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none;
+    font-family: "Neue Montreal", "Helvetica Neue", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #view { position: fixed; overflow: hidden; touch-action: none; background: #000; transition: background-color .8s ease; }
+  #stage { position: absolute; overflow: hidden; }
+  .layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  video.layer { object-fit: cover; }
+  .alpha .src, .alpha .cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .alpha .src { opacity: 0; }
+  .fadein { opacity: 0; transition: opacity .5s ease; }
+  .fadein.on { opacity: 1; }
+  #leaving { position: absolute; inset: 0; z-index: 0; transition: opacity .5s ease; }
+  #layers { position: absolute; inset: 0; z-index: 1; }
+
+  /* Story text */
+  #text { position: absolute; left: 6%; right: 6%; top: 11.4%; z-index: 50; text-align: center; pointer-events: none; }
+  #text .t { position: absolute; left: 0; right: 0; top: 0; font-size: 6.67em; line-height: 1.2; font-weight: 400; letter-spacing: 0; }
+  /* letters appear like the original: each one wipes in from the top (soft edge), in a scattered order; leaving reverses it */
+  #text .t .w { white-space: nowrap; }
+  #text .t .ch { display: inline-block; -webkit-mask-image: linear-gradient(#000 40%, transparent 60%); mask-image: linear-gradient(#000 40%, transparent 60%);
+    -webkit-mask-size: 100% 250%; mask-size: 100% 250%; -webkit-mask-position: 0 100%; mask-position: 0 100%;
+    transition: -webkit-mask-position .4s ease-out var(--d), mask-position .4s ease-out var(--d); }
+  #text .t.quick { opacity: 0; transition: opacity .25s ease; }
+  #text .t.quick.on { opacity: 1; }
+  #text .t.on .ch { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  #text .t b { font-weight: 700; }
+  #text .t .big { display: inline-block; font-size: 1.35em; font-weight: 700; letter-spacing: .04em; margin-top: .25em; }
+  #text.dark .t { color: #fff; }
+  #text.light .t { color: #000; }
+
+  /* Avatars */
+  .avs { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+  .fig { position: absolute; transition: opacity .6s ease, transform 1.6s var(--ease); }
+  .fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; transform: scale(var(--k, 1)); }
+  /* one cycle = two steps: rise on each step, lean into it */
+  @keyframes avStep {
+    0%, 50%, 100% { transform: translateY(0) rotate(0deg) scale(var(--k, 1)); }
+    25% { transform: translateY(-1.6%) rotate(1.8deg) scale(var(--k, 1)); }
+    75% { transform: translateY(-1.6%) rotate(-1.8deg) scale(var(--k, 1)); } }
+  @keyframes avStepS {
+    0%, 50%, 100% { transform: translateY(0) scale(var(--k, 1)); }
+    25%, 75% { transform: translateY(-.5%) scale(var(--k, 1)); } }
+  .fig .tag { position: absolute; left: 50%; transform: translate(-50%, -100%); white-space: nowrap;
+    font-size: 3.6em; font-weight: 500; padding: 0 0 .2em; color: #fff; line-height: 1.2; }
+  .avs.lightbg .fig .tag, .avs.lightbg .fig .under { color: #1d1d1f; }
+  .fig .under { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; top: 100%;
+    font-size: 3.6em; font-weight: 500; color: #fff; }
+  .orb { position: absolute; overflow: hidden; pointer-events: none; }
+  .orb .orbclip { position: absolute; left: 0; top: 0; width: 200%; height: 100%; }
+  .glow { position: absolute; left: 50%; width: 40%; aspect-ratio: 1; transform: translate(-50%, -50%);
+    background:
+      conic-gradient(from 45deg, transparent 0 20deg, rgba(255,255,255,.95) 22deg 23deg, transparent 25deg 110deg, rgba(255,255,255,.95) 112deg 113deg, transparent 115deg 200deg, rgba(255,255,255,.95) 202deg 203deg, transparent 205deg 290deg, rgba(255,255,255,.95) 292deg 293deg, transparent 295deg) center / 100% 100%,
+      radial-gradient(circle, #fff 0 5%, #fff3a0 10%, #ffc93c 18%, rgba(255,170,40,.55) 30%, rgba(255,170,40,0) 58%);
+    -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%);
+    animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: translate(-50%, -50%) scale(1.25); opacity: .8; } }
+
+  /* Images placed on the stage */
+  .pimg { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+
+  /* Hint */
+  #hint { position: absolute; z-index: 60; width: 24%; aspect-ratio: 1; transform: translate(-50%, -50%);
+    pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+  #hint.on { opacity: 1; }
+  #hint img { display: block; width: 100%; height: 100%; }
+  #hint.tap img { animation: hintTap 1.4s ease-in-out infinite; }
+  #hint.swipe img { animation: hintSwipe 1.8s ease-in-out infinite; }
+  @keyframes hintTap { 0%, 60%, 100% { transform: scale(1); } 30% { transform: scale(.9); } }
+  @keyframes hintSwipe { 0% { transform: translateX(28%); opacity: 0; } 15%, 65% { opacity: 1; }
+    100% { transform: translateX(-28%); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #hint.tap img, #hint.swipe img { animation: none; } }
+
+  /* Chrome */
+  #chrome { position: absolute; inset: 0; z-index: 80; pointer-events: none; }
+  #menuBtn { position: absolute; left: 4.2%; top: calc(var(--inset-top, 0px) + 17px); width: 9%; aspect-ratio: 1461/1095;
+    pointer-events: auto; background: none; border: 0; padding: 0; }
+  #menuBtn::after { content: ""; position: absolute; inset: -10px; }   /* bigger touch target */
+  #menuBtn img { width: 100%; display: block; }
+  #progress { position: absolute; left: 6%; right: 6%; top: calc(var(--inset-top, 0px) + 7px); height: 2px;
+    border-radius: 2px; background: rgba(255,255,255,.35); opacity: 0; transition: opacity .5s; }
+  #progress.on { opacity: 1; }
+  #progress i { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; border-radius: 2px; transition: width .25s linear; }
+  #progress.reset i { transition: none; }
+  #chrome.nomenu #menuBtn { display: none; }
+  #chrome.light #progress { background: rgba(0,0,0,.18); }
+  #chrome.light #progress i { background: rgba(0,0,0,.65); }
+
+  /* Fade between frames */
+  #fade { position: absolute; inset: 0; z-index: 90; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+  #fade.on { opacity: 1; }
+
+  /* Sidebar */
+  #sidebar { position: absolute; inset: 0; z-index: 100; display: none; overflow: hidden; }
+  #sidebar.open { display: block; }
+  #sidebar .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+  #sidebar .panel { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: #e9e6e6; overflow: hidden;
+    transform: translateX(-100%); transition: transform .35s var(--ease); }
+  #sidebar.show .panel { transform: none; }
+  /* top 420 of the 1624 artwork rows: logo, rule, Home, About Us (the panel is the left 375 px of sidebar.png) */
+  #sidebar .art { position: absolute; left: 0; right: 0; top: var(--inset-top, 0px); aspect-ratio: 375 / 420;
+    background: url(img/sidebar.png) 0 0 / 200% auto no-repeat; }
+  #sidebar button { position: absolute; background: none; border: 0; padding: 0; pointer-events: auto; }
+  #sbHome  { left: 0; width: 100%; top: 52%; height: 21%; }   /* "Home" is drawn at rows 240-290 */
+  #sbAbout { left: 0; width: 100%; top: 75%; height: 21%; }   /* "About Us" is drawn at rows 337-387 */
+  #sbClose { right: 4%; top: calc(var(--inset-top, 0px) + 1.6%); width: 13%; aspect-ratio: 1; }
+  #sbClose svg { width: 100%; height: 100%; display: block; }
+  #sbClose::after { content: ""; position: absolute; inset: -10px; }
+
+  /* Title + picker */
+  .screen { position: absolute; inset: 0; z-index: 30; overflow: hidden; overflow: clip; }
+  #view, #stage, #layers, .picker .car { overflow: hidden; overflow: clip; }
+  .startBtn { position: absolute; left: 50%; top: 84%; width: 48%; transform: translate(-50%, -50%); border: 0; padding: 0;
+    background: none; opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+  .startBtn.on { opacity: 1; pointer-events: auto; animation: bob 2.4s ease-in-out 1s infinite; }
+  .startBtn img { width: 100%; display: block; }
+  @keyframes bob { 50% { transform: translate(-50%, -50%) scale(1.04); } }
+
+  .picker .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .picker .title { position: absolute; left: 50%; top: 10.5%; width: 84%; transform: translate(-50%, -50%); }
+  .picker .car { position: absolute; inset: 0; }
+  .picker .car img { position: absolute; transform: translateX(-50%); object-fit: contain; object-position: 50% 100%;
+    transition: left .45s var(--ease), top .45s var(--ease), width .45s var(--ease), height .45s var(--ease), opacity .45s ease; }
+  .picker .arrow { position: absolute; z-index: 5; top: 47%; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; }
+  .picker .arrow::before { content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%;
+    border-left: .5em solid #222; border-bottom: .5em solid #222; transform: translate(-30%, -50%) rotate(45deg); }
+  .picker .arrow.r::before { transform: translate(-70%, -50%) rotate(-135deg); }
+  .picker .dots { position: absolute; left: 0; right: 0; top: 70%; text-align: center; }
+  .picker .dots i { display: inline-block; width: 1.3em; height: 1.3em; margin: 0 1.5em; border-radius: 50%; background: rgba(0,0,0,.25); }
+  .picker .dots i.on { background: #222; }
+  .picker input { position: absolute; left: 50%; top: 79%; width: 64%; transform: translate(-50%, -50%);
+    font: inherit; font-size: max(16px, 4.4em); text-align: center; color: #333; padding: .35em .5em; border-radius: .25em;
+    border: 1.5px solid rgba(120,90,60,.45); background: rgba(255,255,255,.45); outline: none; -webkit-user-select: text; user-select: text; }
+  .picker input::placeholder { color: rgba(80,70,60,.5); }
+  .nextBtn { position: absolute; left: 50%; top: 87.5%; transform: translate(-50%, -50%); border: .45em solid #f7dcc6; border-radius: 99em;
+    background: #d96f4b; color: #fff; font: inherit; font-weight: 700; font-size: 5em; letter-spacing: .08em; padding: .12em 1.1em .14em;
+    box-shadow: 0 0 0 .08em rgba(0,0,0,.06); }
+  .nextBtn span { font-size: .6em; vertical-align: .12em; margin-left: .25em; }
+  /* while typing a name: lift the name box and NEXT above the keyboard */
+  .picker .car, .picker .arrow, .picker .dots { transition: opacity .25s ease; }
+  .picker.typing input { top: 36%; }
+  .picker.typing .nextBtn { top: 44%; }
+  .picker.typing .car, .picker.typing .arrow, .picker.typing .dots { opacity: .15; pointer-events: none; }
+
+  /* YES */
+  .yesBtn { position: absolute; left: 50%; top: 31%; width: 30%; transform: translate(-50%, -50%); border: 0; padding: 0;
+    background: none; opacity: 0; transition: opacity .8s ease; pointer-events: none; z-index: 55; }
+  .yesBtn.on { opacity: 1; pointer-events: auto; animation: bob 2.4s ease-in-out .8s infinite; }
+  .yesBtn img { width: 100%; display: block; }
+
+  /* End pages */
+  .pages { position: absolute; inset: 0; z-index: 30; display: flex; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; touch-action: pan-x; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .pages::-webkit-scrollbar { display: none; }
+  .page { position: relative; flex: 0 0 100%; height: 100%; scroll-snap-align: start; }
+  .page > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .page a, .page button.hot { position: absolute; transform: translate(-50%, -50%); display: block; border: 0; background: none; padding: 0; }
+  .prayer { position: absolute; left: 6%; right: 6%; top: 20.4%; text-align: center; color: #1c1c1c;
+    font-weight: 500; font-size: 4.6em; line-height: 1.33; }
+  .prayer p { margin: 0 0 1.33em; }
+  .pdots { position: absolute; left: 0; right: 0; top: 92%; z-index: 35; text-align: center; pointer-events: none; }
+  .pdots i { display: inline-block; width: 1.6em; height: 1.6em; margin: 0 .9em; border-radius: 50%; background: rgba(0,0,0,.18); transition: background .3s; }
+  .pdots i.on { background: rgba(0,0,0,.55); }
+  .pdots.darkbg i { background: rgba(255,255,255,.35); } .pdots.darkbg i.on { background: #fff; }
+  .page button.playAgain { width: 13.5%; aspect-ratio: 1; border-radius: 50%; background: #fff; color: #222; font: inherit;
+    font-weight: 600; line-height: 1.15; letter-spacing: .05em; box-shadow: 0 .2em .8em rgba(0,0,0,.25); }
+  .playAgain span { font-size: 2.3em; }
+
+  /* Settings sheet */
+  #settings { position: absolute; inset: 0; z-index: 110; display: none; background: rgba(0,0,0,.45); }
+  #settings.open { display: block; }
+  #settings .card { position: absolute; left: 8%; right: 8%; top: 50%; transform: translateY(-50%); background: #fff; border-radius: 1.2em;
+    padding: 1.6em 1.4em; font-size: 4.2em; color: #222; text-align: center; }
+  #settings h3 { margin: 0 0 .9em; font-size: 1.35em; }
+  #settings button { display: block; width: 100%; margin: .55em 0 0; padding: .75em; font: inherit; border-radius: .7em; border: 1px solid #ddd; background: #f6f6f6; color: #222; }
+  #settings button.primary { background: #d96f4b; color: #fff; border-color: #d96f4b; }
+
+  /* Notices */
+  #loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 95; color: #fff;
+    font-size: 16px; text-shadow: 0 0 6px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.8); opacity: 0; transition: opacity .4s; pointer-events: none; }
+  #loading.on { opacity: 1; }
+  #tapToPlay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 96; padding: .6em 1.2em; white-space: nowrap;
+    border-radius: 99em; background: rgba(0,0,0,.65); color: #fff; font-size: 18px; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  #tapToPlay.on { opacity: 1; }
+  #rotate { display: none; position: fixed; inset: 0; z-index: 200; background: #000; color: #fff; font: 500 18px/1.4 "Neue Montreal", -apple-system, sans-serif;
+    align-items: center; justify-content: center; text-align: center; padding: 2em; }
+  @media (orientation: landscape) and (max-height: 500px) and (min-aspect-ratio: 4/3) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<div id="view">
+  <div id="stage">
+    <div id="leaving"></div>
+    <div id="layers"></div>
+    <div id="text" class="dark"></div>
+    <div id="hint"></div>
+  </div>
+  <div id="chrome">
+    <div id="progress"><i></i></div>
+    <button id="menuBtn" aria-label="Menu"><img id="menuImg" src="img/menu-black.png" alt=""></button>
+  </div>
+  <div id="sidebar">
+    <div class="dim"></div>
+    <div class="panel">
+      <div class="art">
+        <button id="sbHome" aria-label="Home"></button>
+        <button id="sbAbout" aria-label="About Us"></button>
+      </div>
+      <button id="sbClose" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="#111" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
+    </div>
+  </div>
+  <div id="settings">
+    <div class="card">
+      <h3>Settings</h3>
+      <button class="primary" id="setAvatars">Change avatars &amp; names</button>
+      <button id="setRestart">Start the story again</button>
+      <button id="setClose">Close</button>
+    </div>
+  </div>
+  <div id="fade"></div>
+  <div id="loading">Loading…</div>
+  <div id="tapToPlay">Tap to play ▶</div>
+</div>
+<div id="rotate">Please turn your phone upright</div>
+
+<script>
+/* =========================================================================
+   SETTINGS YOU CAN EDIT
+   ========================================================================= */
+const LINKS = {
+  bible:     'https://www.bible.com/app',
+  instagram: 'https://www.instagram.com/theevolutionfam/',
+  youtube:   'https://www.youtube.com/@TheEvolutionFam',
+  spotify:   'https://open.spotify.com/show/3GGLXnVWY4PHsEt2oflgPa',
+  music:     'https://podcasts.apple.com/gb/podcast/the-evolution-podcast/id1459992121',
+  website:   'https://theevolution.org',
+};
+const DEFAULT_NAMES = { you: 'Me', friend: 'You' };
+
+/* Avatar choices, in carousel order. "b" files are the back view. */
+const AVATARS = ['guy-1', 'girl-1', 'guy-2', 'girl-2', 'guy-3', 'girl-3', 'guy-4'];
+
+/* =========================================================================
+   MEDIA HELPERS
+   ========================================================================= */
+const UA = navigator.userAgent;
+const IS_APPLE_WEBKIT = /iPhone|iPad|iPod/.test(UA) ||
+  (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA)) ||
+  (/Safari\//.test(UA) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|Android/.test(UA));
+// Transparent clips: an ordinary H.264 video with the picture on top and its see-through mask (grey) underneath.
+// WebGL joins the two on a canvas. Works the same on every phone (see-through video formats are unreliable on iPhone).
+const ALPHA = new Set(['f3-form','f3-3','f3-4','f3-5','f3-6','f3-7','f3-9','f6-2','f6-3','f6-4','f6-5','f6-6','f6-7',
+  'f6-10','f6-11','f6-12','f6-13','f6-14','f7-2','f7-3','f7-4','f7-5','f7-6','f7-7','f7-8','f7-9','f7-10','f16-2','f17-2']);
+function mediaUrl(name) { return 'media/' + name + '.mp4'; }
+const SPEED = 1.25;                // whole story plays this much faster than the source clips
+const vid = el => (el && el._v) || el;   // the <video> behind a layer (see-through layers wrap theirs)
+
+const GL_VS = 'attribute vec2 p;varying vec2 u;void main(){u=p;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}';
+const GL_FS = 'precision mediump float;varying vec2 u;uniform sampler2D t;void main(){' +
+  'vec3 c=texture2D(t,vec2(u.x,u.y*.5)).rgb;float a=texture2D(t,vec2(u.x,.5+u.y*.5)).r;gl_FragColor=vec4(c*a,a);}';
+function makeAlpha(v) {
+  const wrap = document.createElement('div'), cv = document.createElement('canvas');
+  wrap.className = 'alpha'; wrap._v = v; wrap.dataset.name = v.dataset.name;
+  v.className = 'src'; cv.className = 'cv';
+  wrap.append(v, cv);
+  let gl = null, tex = null, waiters = [];
+  const setup = () => {
+    gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+    if (!gl) return false;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, GL_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GL_FS));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+      .forEach(([k, val]) => gl.texParameteri(gl.TEXTURE_2D, k, val));
+    gl.clearColor(0, 0, 0, 0);
+    return true;
+  };
+  const draw = () => {
+    if (!v.getAttribute('src') || v.readyState < 2 || !v.videoWidth) return;
+    if (cv.width !== v.videoWidth) { cv.width = v.videoWidth; cv.height = v.videoHeight >> 1; if (gl) gl.viewport(0, 0, cv.width, cv.height); }
+    if (!gl && !setup()) return;
+    gl.viewport(0, 0, cv.width, cv.height);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } catch (e) { return; }
+    gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (waiters.length) { const w = waiters; waiters = []; requestAnimationFrame(() => w.forEach(f => f())); }
+  };
+  // draw every new video frame; the canvas simply keeps the last one when the clip ends (no blank, no jump)
+  if (v.requestVideoFrameCallback) { const loop = () => { if (!v._gone) { draw(); v.requestVideoFrameCallback(loop); } }; v.requestVideoFrameCallback(loop); }
+  else { const loop = () => { if (v._gone) return; if (!v.paused) draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+  ['loadeddata', 'seeked'].forEach(e => v.addEventListener(e, draw));
+  wrap._whenDrawn = cb => waiters.push(cb);
+  v._free = () => { v._gone = true; waiters = []; const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); gl = null; };
+  return wrap;
+}
+
+
+const pool = new Map();           // preloaded <video> elements by clip name
+const pendingPlay = new Set();    // videos blocked from autoplay (e.g. Low Power Mode)
+function makeVideo(name) {
+  const v = document.createElement('video');
+  v.muted = true; v.defaultMuted = true; v.playsInline = true;
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+  v.preload = 'auto'; v.disableRemotePlayback = true;
+  v.src = mediaUrl(name);
+  v.dataset.name = name;
+  return ALPHA.has(name) ? makeAlpha(v) : v;
+}
+// Unload a video that is no longer needed, so its decoder and buffers are freed at once.
+function release(x) { const v = vid(x); pendingPlay.delete(v); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} if (v._free) v._free(); }
+function releaseIn(el) { if (!el) return; if (el.tagName === 'VIDEO') release(el); else el.querySelectorAll('video').forEach(release); }
+function preload(name) {
+  if (pool.has(name)) return;
+  const v = makeVideo(name);
+  vid(v).load();
+  pool.set(name, v);
+  while (pool.size > 8) { const k = pool.keys().next().value; release(pool.get(k)); pool.delete(k); }
+}
+function takeVideo(name) {
+  const v = pool.get(name);
+  if (v) { pool.delete(name); return v; }
+  return makeVideo(name);
+}
+/* Autoplay blocked (Low Power Mode etc.): show "Tap to play"; the next tap only resumes the clips. */
+const tapToPlay = document.getElementById('tapToPlay');
+function safePlay(v) {
+  const p = v.play();
+  if (p && p.catch) p.catch(err => {
+    if (err && err.name === 'AbortError') return;          // source changed or removed: not a block
+    if (!v.isConnected || !v.getAttribute('src')) return;
+    pendingPlay.add(v); tapToPlay.classList.add('on');
+    v.dispatchEvent(new Event('blocked'));
+  });
+}
+function hasPending() {
+  pendingPlay.forEach(v => { if (!v.isConnected) pendingPlay.delete(v); });
+  if (!pendingPlay.size) tapToPlay.classList.remove('on');
+  return pendingPlay.size > 0;
+}
+function resumePending() {
+  if (!hasPending()) return false;
+  const list = [...pendingPlay];
+  pendingPlay.clear(); tapToPlay.classList.remove('on');
+  list.forEach(v => safePlay(v));       // safePlay puts it back (and shows the notice) if it is still blocked
+  return true;
+}
+// touchend and click count as a real tap for video on iPhone (pointerdown does not)
+document.addEventListener('touchend', resumePending, true);
+document.addEventListener('click', resumePending, true);
+
+/* =========================================================================
+   LAYOUT: scale the 750x1624 artwork to fill the screen ("cover"), but never so much
+   that the SAFE box is cut off or sits under the status bar / home bar. When both
+   can't hold, the stage shrinks and the leftover edges are tinted with the scene's
+   own edge colour.
+   ========================================================================= */
+const view = document.getElementById('view');
+const stage = document.getElementById('stage');
+const AR = 750 / 1624;
+const SAFE = { x0: .05, x1: .95, y0: .06, y1: .94 };   // part of the artwork with words/buttons: always fully visible
+const insetProbe = document.createElement('div');
+insetProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+  'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+document.body.appendChild(insetProbe);
+function insets() {
+  const cs = getComputedStyle(insetProbe);
+  return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0,
+           b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+}
+// while a name box has the keyboard open, keep the layout still (the keyboard shrinks the viewport)
+const typing = () => { const a = document.activeElement; return !!(a && a.tagName === 'INPUT' && a.isConnected); };
+let stageRect = { x: 0, y: 0, w: 0, h: 0 };
+function layout() {
+  if (typing()) return;
+  // Home Screen app on iPhone: innerHeight can leave out the strip under the home bar, so use the full screen
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const vw = innerWidth, vh = standalone && screen.width === vw ? Math.max(innerHeight, screen.height) : innerHeight, ins = insets();
+  const uw = vw - ins.l - ins.r, uh = vh - ins.t - ins.b;           // usable area
+  // fill the screen as far as possible (trimming plain edges of the art), but never so far that any
+  // words or buttons (the SAFE box) are cut off or sit under the status bar / home bar; spare space is tinted
+  let sc0 = Math.max(vw / 750, vh / 1624);
+  sc0 = Math.min(sc0, uw / (750 * (SAFE.x1 - SAFE.x0)), uh / (1624 * (SAFE.y1 - SAFE.y0)));
+  const w = 750 * sc0, h = 1624 * sc0;
+  let x = (vw - w) / 2, y = (vh - h) / 2;
+  if (h > vh) y = Math.min(0, Math.max(vh - h, y));                                   // no gap if it can be avoided
+  const yTop = ins.t - SAFE.y0 * h, yBot = vh - ins.b - SAFE.y1 * h;
+  y = Math.max(yTop, Math.min(y, yBot));      // words below the status bar and above the home bar (top wins)
+  x = Math.round(x); y = Math.round(y);
+  stageRect = { x, y, w, h };
+  Object.assign(view.style, { left: '0px', top: '0px', width: vw + 'px', height: vh + 'px' });
+  document.body.style.height = vh + 'px';
+  Object.assign(stage.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', fontSize: (w / 100) + 'px' });
+  stage.style.setProperty('--u', (w / 100) + 'px');
+  // menu, sidebar and settings sit on the VISIBLE part of the stage (phone-shaped on iPad)
+  const cx = Math.max(0, x), cy = Math.max(0, y);
+  const cw = Math.min(vw, x + w) - cx, ch = Math.min(vh, y + h) - cy;
+  ['chrome', 'sidebar', 'settings'].forEach(id => Object.assign(document.getElementById(id).style,
+    { left: cx + 'px', top: cy + 'px', width: cw + 'px', height: ch + 'px', right: 'auto', bottom: 'auto' }));
+  view.style.setProperty('--inset-top', Math.max(0, ins.t - cy) + 'px');
+  view.style.setProperty('--inset-bottom', Math.max(0, (cy + ch) - (vh - ins.b)) + 'px');
+  view.style.fontSize = (cw / 100) + 'px';
+  view.classList.toggle('letterbox', x > 0.5 || y > 0.5);
+  if (!view.classList.contains('letterbox')) view.style.backgroundColor = '';
+  // keep the end pages snapped to the page they were on
+  const sc = stage.querySelector('.pages');
+  if (sc && sc.dataset.page) sc.scrollLeft = +sc.dataset.page * sc.clientWidth;
+}
+addEventListener('resize', layout);
+addEventListener('orientationchange', () => setTimeout(layout, 350));   // iOS reports stale sizes right after rotating
+if (window.visualViewport) visualViewport.addEventListener('resize', layout);
+// never let the stage scroll sideways (focus on a button can nudge hidden overflow)
+document.addEventListener('scroll', e => {
+  const t = e.target;
+  if (t && t.nodeType === 1 && !t.classList.contains('pages') && (t.scrollLeft || t.scrollTop)) { t.scrollLeft = 0; t.scrollTop = 0; }
+}, true);
+// iOS can leave the whole page panned after the keyboard closes: put it back
+addEventListener('scroll', () => { if (!typing() && (scrollX || scrollY)) scrollTo(0, 0); });
+layout();
+
+/* =========================================================================
+   STATE
+   ========================================================================= */
+const NAME_MAX = 14;
+const S = (() => {
+  const d = { you: 0, friend: 3, youName: '', friendName: '' };
+  try {
+    const o = JSON.parse(localStorage.getItem('godus') || 'null') || {};
+    const idx = v => (Number.isInteger(v) && v >= 0 && v < AVATARS.length ? v : null);
+    const str = v => (typeof v === 'string' ? v.slice(0, NAME_MAX) : '');
+    return { you: idx(o.you) ?? d.you, friend: idx(o.friend) ?? d.friend, youName: str(o.youName), friendName: str(o.friendName) };
+  } catch (e) { return d; }
+})();
+function save() { try { localStorage.setItem('godus', JSON.stringify(S)); } catch (e) {} }
+// plain text only: always shown with textContent, never as HTML
+const nameText = who => String((who === 'you' ? S.youName : S.friendName) || '').trim().slice(0, NAME_MAX) || DEFAULT_NAMES[who];
+
+/* =========================================================================
+   LAYERS
+   ========================================================================= */
+const layersEl = document.getElementById('layers');
+const leavingEl = document.getElementById('leaving');
+let L = {};               // id -> layer record
+let stepToken = 0;        // increments each step; stale callbacks check it
+let leaveBatch = 0;       // which set of leaving layers is fading out
+
+function clearAll(instant) {
+  const kids = [...layersEl.children];
+  L = {};
+  releaseIn(leavingEl); leavingEl.innerHTML = '';
+  if (instant || !kids.length) { kids.forEach(k => { releaseIn(k); k.remove(); }); return; }
+  kids.forEach(k => leavingEl.appendChild(k));
+  leavingEl.querySelectorAll('video').forEach(v => v.pause());   // a still picture fades out just as well
+  leavingEl.style.transition = 'none'; leavingEl.style.opacity = 1;
+  // words, branches and figures go straight away (only the background waits for the new picture), so old and new never show together
+  kids.forEach(k => { if (!/^bg/.test(k.dataset.id || '')) { k.style.transition = 'opacity .3s ease'; requestAnimationFrame(() => { k.style.opacity = 0; }); } });
+  const batch = ++leaveBatch;
+  return () => {  // call when new content is visible
+    if (batch !== leaveBatch) return;
+    leavingEl.style.transition = ''; leavingEl.style.opacity = 0;
+    setTimeout(() => { if (batch !== leaveBatch) return; releaseIn(leavingEl); leavingEl.innerHTML = ''; leavingEl.style.opacity = 1; }, 600);
+  };
+}
+
+function removeLayer(id) {
+  const r = L[id]; if (!r) return;
+  r.el.classList.remove('on');
+  delete L[id];
+  setTimeout(() => { releaseIn(r.el); r.el.remove(); }, 550);
+}
+
+// spec: {id, type:'video'|'img'|'avatars'|'html', ...}
+function addLayer(spec, token) {
+  const old = L[spec.id];
+  let el;
+  const rec = { spec, done: false, started: false, listeners: [] };
+  if (spec.type === 'video') {
+    const names = [spec.src].concat(spec.chain || []);
+    rec.queue = names.slice(1); rec.total = names.length;
+    el = takeVideo(names[0]);
+    el.className = el._v ? 'layer alpha' : 'layer';
+    el.style.zIndex = spec.z || 0;
+    if (spec.flip) el.style.transform = 'scaleX(-1)';   // mirrored, as in the original
+    const onEnd = () => {
+      // the last picture simply stays on screen (no seeking back: that showed a stray earlier frame on iPhone)
+      if (token !== stepToken && !spec.persist) return;
+      if (rec.queue.length) {
+        const next = takeVideo(rec.queue.shift());
+        next.className = next._v ? 'layer alpha' : 'layer'; next.style.zIndex = spec.z || 0; next.dataset.id = spec.id; setRate(vid(next), spec.rate);
+        vid(next).addEventListener('ended', onEnd); watchCut(vid(next));
+        el.after(next);
+        if (spec.box) placeBox(next, spec.box);
+        const swap = () => { if (rec.el === next) return; const prev = el; el = rec.el = next; release(prev); prev.remove(); };
+        afterPainted(next, swap);
+        safePlay(vid(next));
+      } else { rec.done = true; fire(rec, 'done'); }
+    };
+    // cut: { clipName: seconds } ends that clip early (skips a long still ending)
+    const watchCut = v => { const c = spec.cut && spec.cut[v.dataset.name]; if (!c) return;
+      const chk = t => { if ((t ?? v.currentTime) >= c && !v._cutDone) { v._cutDone = true; v.pause(); v.removeEventListener('timeupdate', chk0); onEnd(); return true; } };
+      const chk0 = () => chk();
+      v.addEventListener('timeupdate', chk0);
+      // check every painted frame too, so fast clips are cut on the exact frame
+      if (v.requestVideoFrameCallback) { const f = (now, m) => { if (!chk(m.mediaTime) && !v._cutDone) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); } };
+    watchCut(vid(el));
+    vid(el).addEventListener('ended', onEnd);
+    vid(el).addEventListener('error', () => { rec.done = true; fire(rec, 'done'); });
+  } else if (spec.type === 'img') {
+    el = document.createElement('img');
+    el.src = spec.src; el.alt = '';
+    el.className = 'pimg';
+    Object.assign(el.style, { left: spec.x * 100 + '%', top: spec.y * 100 + '%', width: spec.w * 100 + '%', zIndex: spec.z || 40 });
+    rec.done = true;
+  } else if (spec.type === 'avatars') {
+    el = buildAvatars(spec);
+    rec.done = true;
+  } else {
+    el = spec.build();
+    rec.done = true;
+  }
+  rec.el = el;
+  el.dataset.id = spec.id;
+  el.classList.add('fadein');
+  if (spec.instant) el.style.transition = 'none';
+  L[spec.id] = rec;
+
+  // When should it appear / start?
+  const start = () => {
+    if (rec.started || token !== stepToken) return;
+    rec.started = true;
+    if (spec.type === 'video' && spec.startAtEnd) {
+      const v = vid(rec.el), seek = () => { v.currentTime = Math.max(0, (v.duration || 1) - 0.05); };
+      if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
+      rec.done = true;
+    } else if (spec.type === 'video') { setRate(vid(rec.el), spec.rate); safePlay(vid(rec.el)); }
+    requestAnimationFrame(() => rec.el.classList.add('on'));
+    if (spec.type === 'avatars') playOrbs(rec.el);
+    if (spec.type === 'avatars' && spec.walk) requestAnimationFrame(() => requestAnimationFrame(() => walkIn(rec.el)));
+  };
+  rec.start = start;
+  if (spec.after) { /* started by another layer finishing */ }
+  else if (spec.show) { /* started by the sync clock */ }
+  else if (spec.delay) setTimeout(start, spec.delay * 1000 / SPEED);
+  else start();
+
+  layersEl.appendChild(el);
+  if (old) {
+    // keep the old one under the new one until the new one is showing
+    let killed = false;
+    const kill = () => { if (killed) return; killed = true; releaseIn(old.el); old.el.remove(); };
+    if (spec.type === 'video') {
+      // the new clip continues the old one: show it at once (no fade) and drop the old one
+      // only after the new one has painted, so there is never a blink or a doubled glow
+      el.style.transition = 'none'; el.classList.add('on');
+      afterPainted(el, kill);
+    }
+    else setTimeout(kill, 600);
+  }
+  return rec;
+}
+function setRate(v, r) { v.defaultPlaybackRate = v.playbackRate = (r || 1) * SPEED; }
+function on(rec, evt, fn) { rec.listeners.push([evt, fn]); if (evt === 'done' && rec.done && rec.spec.type !== 'video') fn(); }
+function fire(rec, evt) { rec.listeners.filter(l => l[0] === evt).forEach(l => l[1]()); }
+
+/* Captions: story lines shown in time with the background clip (step.captions = [[from, to, html], ...]) */
+function syncCaptions() {
+  const f = FRAMES[fi], step = f && f.steps[si];
+  if (!step || !step.captions) return;
+  const bg = L.bg; if (!bg || bg.spec.type !== 'video') return;
+  const t = vid(bg.el).currentTime || 0;
+  const c = step.captions.find(c => t >= c[0] && t < c[1]);
+  setText(c ? c[2] : '', step.theme || f.theme);
+}
+
+/* Progress bar: how far through THIS frame we are (fills to the end as the last clip finishes) */
+function frameProgress() {
+  const f = FRAMES[fi]; if (!f) return 0;
+  const n = f.steps.length, step = f.steps[si];
+  let part = 1;
+  if (!ready && step) {
+    const r = typeof step.ready === 'string' ? L[step.ready] : null;
+    const rv = r && r.spec.type === 'video' && vid(r.el);
+    if (rv && rv.duration) {
+      const total = r.total || 1, left = (r.queue || []).length;
+      part = (total - left - 1 + rv.currentTime / rv.duration) / total;
+    } else {
+      const ms = typeof step.ready === 'number' ? step.ready * 1000 / SPEED : 1200;
+      part = (performance.now() - stepStart) / ms;
+    }
+  }
+  return Math.max(0, Math.min(1, (si + Math.max(0, Math.min(1, part))) / n));
+}
+
+/* Sync clock: layers with show:[from, to] follow a video's playhead */
+let ticking = false;
+function startTick() { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
+// the tap/swipe icon shows this many seconds (real time) before the clip a step waits for has finished
+const EARLY = 1.6;
+let earlyReady = null;
+function checkEarly() {
+  const e = earlyReady; if (!e || ready) return;
+  const v = vid(e.rec.el);
+  if ((e.rec.queue || []).length || !v.duration || v.paused && !v.ended) return;
+  const cut = e.rec.spec.cut && e.rec.spec.cut[v.dataset.name];
+  const end = Math.min(v.duration, cut || 1e9);
+  if ((end - v.currentTime) / (v.playbackRate || 1) <= e.early) { earlyReady = null; e.fn(); }
+}
+function tick() {
+  checkEarly();
+  // rates: [[from, to, rate], ...] in clip time: play parts of a clip faster or slower
+  for (const id in L) {
+    const r = L[id]; if (!r.spec.rates || r.spec.type !== 'video') continue;
+    const v = vid(r.el), t = v.currentTime, seg = r.spec.rates.find(x => t >= x[0] && t < x[1]);
+    const want = (seg ? seg[2] : (r.spec.rate || 1)) * SPEED;
+    if (Math.abs(v.playbackRate - want) > .01) v.playbackRate = want;
+  }
+  if (mode !== 'story' || document.hidden) { ticking = false; return; }   // only the story needs it (saves battery)
+  if (progressEl.classList.contains('on')) progressEl.firstChild.style.width = (frameProgress() * 100) + '%';
+  syncCaptions();
+  for (const id in L) {
+    const r = L[id], s = r.spec;
+    if (!s.show) continue;
+    const sync = L[s.sync || 'bg'];
+    if (!sync || sync.spec.type !== 'video') continue;
+    const t = vid(sync.el).currentTime || 0;
+    const inside = t >= s.show[0] && t < s.show[1];
+    if (inside && !r.started) r.start();
+    if (inside !== r.el.classList.contains('on') && r.started) {
+      r.el.classList.toggle('on', inside);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+/* =========================================================================
+   AVATARS
+   ========================================================================= */
+// x = centre (0-1 of width); top = top of the image box (0-1 of height); h = image height (0-1 of height)
+// measured from the original recording; both avatars drawn the same height (except f18b, where the friend stands closer)
+const AV_LAYOUTS = {
+  front:  { you: { x: .282, top: .754, h: .622 }, friend: { x: .718, top: .766, h: .622 }, tag: 'pill' },
+  shore2: { you: { x: .580, top: .639, h: .201 }, friend: { x: .762, top: .644, h: .201 }, tag: 'under' },
+  shore3: { you: { x: .505, top: .652, h: .191 }, friend: { x: .650, top: .652, h: .191 }, tag: 'pill' },
+  f16:    { you: { x: .284, top: .588, h: .683 }, friend: { x: .718, top: .582, h: .683 }, tag: 'pill', glow: true },
+  f17a:   { you: { x: .202, top: .761, h: .278 }, friend: { x: .508, top: .760, h: .278 }, tag: 'pill', glow: true },
+  f17a2:  { you: { x: .190, top: .721, h: .240 }, friend: { x: .505, top: .722, h: .240 }, tag: 'under', glow: true },
+  f17b:   { you: { x: .282, top: .708, h: .622 }, friend: { x: .718, top: .720, h: .622 }, tag: 'pill', glow: true },
+  f18a:   { you: { x: .234, top: .437, h: .339 }, friend: { x: .490, top: .437, h: .339 }, tag: 'under' },
+  f18c:   { you: { x: .180, top: .437, h: .339 }, friend: { x: .800, top: .437, h: .339 }, tag: 'under' },
+  f18d:   { you: { x: .180, top: .424, h: .354 }, friend: { x: .810, top: .424, h: .354 }, tag: 'under' },   // after YES: the friend walks up beside Jesus
+  f18b:   { you: { x: .180, top: .424, h: .354 }, friend: { x: .787, top: .583, h: .408 }, tags: { you: 'under', friend: 'pill' } },
+};
+const IMG_AR = 600 / 873;   // avatar image width / height
+// top and bottom (feet) of the drawn figure in each 600x873 picture: used to make every avatar the same height
+const AV_FIG = { 'girl-1': [75, 854], 'girl-1b': [75, 851], 'girl-2': [92, 855], 'girl-2b': [96, 855], 'girl-3': [100, 852], 'girl-3b': [107, 855],
+  'guy-1': [16, 855], 'guy-1b': [16, 855], 'guy-2': [35, 855], 'guy-2b': [23, 851], 'guy-3': [34, 851], 'guy-3b': [33, 852], 'guy-4': [38, 855], 'guy-4b': [42, 855] };
+const AV_H = 790;           // every figure is scaled to this height, standing on the same feet line
+function avatarSrc(who, back) { return 'img/av-' + AVATARS[S[who]] + (back ? 'b' : '') + '.png'; }
+function buildAvatars(spec) {
+  const lay = AV_LAYOUTS[spec.layout];
+  const wrap = document.createElement('div');
+  wrap.className = 'avs';
+  const st = FRAMES[fi] && FRAMES[fi].steps[si];
+  if (mode === 'story' && st && (st.theme || FRAMES[fi].theme) === 'light') wrap.classList.add('lightbg');   // names in dark text on bright scenes
+  wrap.style.zIndex = spec.z || 20;
+  ['you', 'friend'].forEach(who => {
+    const p = lay[who];
+    const f = document.createElement('div');
+    f.className = 'fig ' + who;
+    const wFrac = p.h * IMG_AR * (1624 / 750);
+    Object.assign(f.style, { left: (p.x - wFrac / 2) * 100 + '%', top: p.top * 100 + '%', width: wFrac * 100 + '%', height: p.h * 100 + '%' });
+    const img = document.createElement('img');
+    img.src = avatarSrc(who, spec.back); img.alt = '';
+    const fig = AV_FIG[AVATARS[S[who]] + (spec.back ? 'b' : '')];
+    if (fig) { img.style.setProperty('--k', (AV_H / (fig[1] - fig[0])).toFixed(4)); img.style.transformOrigin = '50% ' + (fig[1] / 873 * 100).toFixed(2) + '%'; }
+    f.appendChild(img);
+    if (lay.glow || spec.glow) f.appendChild(makeOrb(p, wFrac, who === 'friend' ? 1.5 : 0, AVATARS[S[who]] + (spec.back ? 'b' : '')));
+    const tagStyle = spec.tag || (lay.tags && lay.tags[who]) || lay.tag;
+    if (tagStyle === 'pill') { const t = document.createElement('div'); t.className = 'tag'; t.style.top = ((855 - AV_H) / 873 * 100 - 1).toFixed(2) + '%'; t.textContent = nameText(who); f.appendChild(t); }
+    if (tagStyle === 'under') { const t = document.createElement('div'); t.className = 'under'; t.textContent = nameText(who); f.appendChild(t); }
+    wrap.appendChild(f);
+  });
+  // walk in from the right: start 32 % of the stage to the right (moved with transform, not left, for smoothness)
+  if (spec.walk) wrap.querySelectorAll('.fig').forEach(f => {
+    f.style.transition = 'none';
+    f.style.transform = `translateX(${20 / parseFloat(f.style.width) * 100}%)`;
+  });
+  return wrap;
+}
+// walk in from the right at a steady pace, stepping (bob + sway), then stand still facing front
+const STEP = .6, STEPS = 5;   // seconds per two steps, number of step cycles
+// The glowing orb: the original animation (left orb of clip f16-2), scaled to the figure and centred on its chest
+// (24 % down the figure). Each avatar gets its own copy, started at a different point so they don't pulse together.
+const ORB_X = 207 / 375, ORB_Y = 1230 / 1624;
+// chest centre of each avatar picture: [x as % of the 600 px width, y as fraction of the figure height from the head]
+const ORB_AT = {
+  'guy-1': [50.2, .257], 'guy-1b': [49.7, .256], 'guy-2': [48.1, .241], 'guy-2b': [49.7, .246],
+  'guy-3': [47.0, .232], 'guy-3b': [46.7, .237], 'guy-4': [50.3, .229], 'guy-4b': [50.2, .230],
+  'girl-1': [48.3, .265], 'girl-1b': [44.8, .269], 'girl-2': [49.3, .242], 'girl-2b': [45.5, .245],
+  'girl-3': [52.0, .264], 'girl-3b': [47.3, .261] };
+function orbVideo(offset) {
+  const el = makeVideo('f16-2'), v = vid(el);
+  v.loop = true; el.classList.add('orbclip');
+  if (offset) v.addEventListener('loadedmetadata', () => { try { v.currentTime = offset; } catch (e) {} }, { once: true });
+  return el;
+}
+function makeOrb(p, wFrac, offset, key) {
+  const fig = AV_FIG[key] || [35, 855], k = AV_H / (fig[1] - fig[0]);
+  const [xp, yf] = ORB_AT[key] || [50, .24];
+  const figH = p.h * AV_H / 873, sc = 1.45 * figH;                 // clip half (375x1624) scaled to this fraction of the stage height
+  const box = document.createElement('div'); box.className = 'orb';
+  const w = .5 * sc / wFrac * 100, h = sc / p.h * 100;            // in % of the avatar box
+  const cx = 50 + k * (xp - 50), cy = (fig[1] - (1 - yf) * AV_H) / 873 * 100;   // chest centre in % of the avatar box
+  Object.assign(box.style, { width: w + '%', height: h + '%', left: (cx - ORB_X * w) + '%', top: (cy - ORB_Y * h) + '%' });
+  box.appendChild(orbVideo(offset));
+  return box;
+}
+// an orb placed straight on the stage (centre x, y and figure height as fractions of the stage)
+function stageOrb(x, y, figH) {
+  const sc = 1.45 * figH, box = document.createElement('div');
+  box.className = 'orb';
+  Object.assign(box.style, { width: .5 * sc * 100 + '%', height: sc * 100 + '%', left: (x - ORB_X * .5 * sc) * 100 + '%', top: (y - ORB_Y * sc) * 100 + '%' });
+  box.appendChild(orbVideo(0));
+  const wrap = document.createElement('div'); wrap.className = 'layer'; wrap.appendChild(box);
+  return wrap;
+}
+// Move the avatars of layer `id` to another layout: smooth glide, optional stepping, optional slow turn to the back view
+function moveAvatars(id, layout, o = {}) {
+  const r = L[id], lay = AV_LAYOUTS[layout]; if (!r || !lay) return;
+  r.el.querySelectorAll('.fig').forEach(f => {
+    const who = f.classList.contains('you') ? 'you' : 'friend', p = lay[who], po = (o.per && o.per[who]) || {};
+    const dur = po.dur || o.dur || 1.5, delay = po.delay || 0;          // real seconds
+    const wFrac = p.h * IMG_AR * (1624 / 750);
+    f.style.transition = ['left', 'top', 'width', 'height'].map(k => `${k} ${dur}s cubic-bezier(.3,0,.6,1) ${delay}s`).join(', ') + ', opacity .6s ease';
+    Object.assign(f.style, { left: (p.x - wFrac / 2) * 100 + '%', top: p.top * 100 + '%', width: wFrac * 100 + '%', height: p.h * 100 + '%' });
+    const img = f.querySelector('img');
+    const stepAnim = o.step && !po.still ? `${o.small ? 'avStepS' : 'avStep'} ${STEP}s ease-in-out ${delay}s ${Math.max(1, Math.round(dur / STEP))}` : '';
+    if (stepAnim) img.style.animation = stepAnim;
+    if (o.back) {
+      // turn to the back view (quick cross-fade; we only have front and back pictures)
+      const name = AVATARS[S[who]] + 'b', fig = AV_FIG[name], b = document.createElement('img');
+      b.src = 'img/av-' + name + '.png'; b.alt = ''; b.className = 'turn';
+      if (fig) { b.style.setProperty('--k', (AV_H / (fig[1] - fig[0])).toFixed(4)); b.style.transformOrigin = '50% ' + (fig[1] / 873 * 100).toFixed(2) + '%'; }
+      const t = o.turn || .4, at = po.turnAt || 0;
+      b.style.opacity = 0; b.style.transition = img.style.transition = `opacity ${t}s ease-in-out ${at}s`;
+      if (stepAnim) b.style.animation = stepAnim;
+      img.after(b);
+      requestAnimationFrame(() => requestAnimationFrame(() => { b.style.opacity = 1; img.style.opacity = 0; }));
+    }
+    // name: from above the head to under the feet when they stop
+    // the new layout puts this name somewhere else (above the head / under the feet): fade it across
+    const want = (lay.tags && lay.tags[who]) || lay.tag, cur = f.querySelector('.tag, .under');
+    if (!o.tagAfter && cur && want && (want === 'pill') !== cur.classList.contains('tag')) {
+      cur.style.transition = 'opacity .3s ease'; cur.style.opacity = 0;
+      setTimeout(() => {
+        cur.className = want === 'pill' ? 'tag' : 'under';
+        cur.style.top = want === 'pill' ? ((855 - AV_H) / 873 * 100 - 1).toFixed(2) + '%' : '';
+        requestAnimationFrame(() => { cur.style.opacity = 1; });
+      }, (delay + dur) * 1000);
+    }
+    if (o.tagAfter) {
+      const tg = f.querySelector('.tag');
+      if (tg) {
+        tg.style.transition = 'opacity .3s ease';
+        setTimeout(() => { tg.style.opacity = 0; }, (po.turnAt || 0) * 1000);
+        setTimeout(() => { tg.className = 'under'; tg.style.top = ''; requestAnimationFrame(() => { tg.style.opacity = 1; }); }, (delay + dur) * 1000 + 50);
+      }
+    }
+  });
+}
+function playOrbs(wrap) { wrap.querySelectorAll('.orb video').forEach(v => { setRate(v, 1 / SPEED); safePlay(v); }); }
+function walkIn(wrap) {
+  wrap.querySelectorAll('.fig').forEach((f, i) => {
+    const d = i * .3;
+    f.style.transition = `transform ${STEP * STEPS}s cubic-bezier(.25,.1,.45,1) ${d}s, opacity .6s ease`;
+    f.style.transform = '';
+    const img = f.querySelector('img');
+    img.style.animation = `avStep ${STEP}s ease-in-out ${d}s ${STEPS}`;
+  });
+}
+
+/* =========================================================================
+   TEXT + HINTS + CHROME
+   ========================================================================= */
+const textEl = document.getElementById('text');
+let curText = null;
+// wrap every letter in its own span (words kept together so lines break only between words)
+function splitLetters(root) {
+  const walk = n => [...n.childNodes].forEach(c => {
+    if (c.nodeType === 1) { walk(c); return; }
+    if (c.nodeType !== 3 || !c.data) return;
+    const frag = document.createDocumentFragment();
+    c.data.split(/(\s+)/).forEach(part => {
+      if (!part) return;
+      if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+      const w = document.createElement('span'); w.className = 'w';
+      [...part].forEach(ch => { const x = document.createElement('span'); x.className = 'ch'; x.textContent = ch;
+        x.style.setProperty('--d', (Math.random() * .3).toFixed(3) + 's'); w.appendChild(x); });
+      frag.appendChild(w);
+    });
+    c.replaceWith(frag);
+  });
+  walk(root);
+}
+function setText(html, theme) {
+  if (html === undefined) return;
+  if (html) textEl.className = theme === 'light' ? 'light' : 'dark';
+  if (html === curText) return;
+  curText = html;
+  const st = mode === 'story' && FRAMES[fi] && FRAMES[fi].steps[si], quick = !!(st && st.quick);
+  [...textEl.children].forEach(c => { c.classList.remove('on'); setTimeout(() => c.remove(), quick ? 300 : 700); });
+  if (!html) return;
+  const t = document.createElement('div');
+  t.className = 't' + (quick ? ' quick' : ''); t.innerHTML = html;
+  if (!quick) splitLetters(t);
+  textEl.appendChild(t);
+  setTimeout(() => t.classList.add('on'), quick ? 200 : 350);
+}
+
+const hintEl = document.getElementById('hint');
+let hintTimer = null;
+const hintImg = document.createElement('img');
+hintImg.alt = '';
+hintEl.appendChild(hintImg);
+['tap', 'swipe'].forEach(k => { new Image().src = 'img/hint-' + k + '-black.png'; }); new Image().src = 'img/hint-swipe-white.png';
+function showHint(kind, x, y, color) {
+  hideHint();
+  hintTimer = setTimeout(() => {
+    hintImg.src = 'img/hint-' + kind + '-' + color + '.png';
+    hintEl.className = kind;              // tap = press pulse, swipe = slide left (CSS animations)
+    hintEl.style.left = x * 100 + '%'; hintEl.style.top = y * 100 + '%';
+    requestAnimationFrame(() => hintEl.classList.add('on'));
+  }, 150);
+}
+function hideHint() { clearTimeout(hintTimer); hintEl.classList.remove('on'); }
+
+const chromeEl = document.getElementById('chrome');
+const progressEl = document.getElementById('progress');
+function setChrome(theme, progress, menu = true) {
+  chromeEl.classList.toggle('light', theme === 'light');
+  chromeEl.classList.toggle('nomenu', !menu);   // hidden on the picker, where it would sit on the title
+  document.getElementById('menuImg').src = theme === 'light' ? 'img/menu-black.png' : 'img/menu-white.png';
+  if (progress == null) progressEl.classList.remove('on');
+  else { progressEl.classList.add('on'); progressEl.firstChild.style.width = (progress * 100) + '%'; }
+}
+
+const fadeEl = document.getElementById('fade');
+const loadingEl = document.getElementById('loading');
+// Call cb once the video has a picture to show (or is blocked, or after max ms).
+// Shows "Loading…" if that takes longer than 700 ms.
+let loadingCount = 0;
+function placeBox(el, b) {
+  Object.assign(el.style, { left: b.left * 100 + '%', top: b.top * 100 + '%', width: b.w * 100 + '%', height: b.w * 100 + '%', right: 'auto', bottom: 'auto', inset: 'auto' });
+  el.style.left = b.left * 100 + '%'; el.style.top = b.top * 100 + '%';
+}
+// call cb once the video has actually put a new picture on screen (so swaps never blink)
+function afterPainted(x, cb) {
+  let done = false; const go = () => { if (!done) { done = true; cb(); } };
+  const v = vid(x);
+  if (x._whenDrawn) x._whenDrawn(go);
+  else if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => requestAnimationFrame(go));
+  else v.addEventListener('playing', () => requestAnimationFrame(() => requestAnimationFrame(go)), { once: true });
+  setTimeout(go, 1500);
+}
+function whenPicture(x, cb, max) {
+  const v = vid(x);
+  let done = false;
+  const finish = () => {
+    if (done) return; done = true; clearTimeout(slow); clearTimeout(cap);
+    if (shown && --loadingCount <= 0) { loadingCount = 0; loadingEl.classList.remove('on'); }
+    cb();
+  };
+  let shown = false;
+  if (!v || v.tagName !== 'VIDEO' || v.readyState >= 2 || v.poster) { done = true; cb(); return; }
+  const slow = setTimeout(() => { if (!done) { shown = true; loadingCount++; loadingEl.classList.add('on'); } }, 700);
+  const cap = setTimeout(finish, max);
+  ['loadeddata', 'playing', 'blocked', 'error'].forEach(e => v.addEventListener(e, finish, { once: true }));
+}
+// a short dip to black inside a frame (about half a second)
+function dipTo(fn) {
+  fadeEl.style.background = '#000'; fadeEl.classList.add('on');
+  setTimeout(() => { fn(); setTimeout(() => fadeEl.classList.remove('on'), 200); }, 300);
+}
+function fadeThrough(fn, dark = true) {
+  fadeEl.style.background = dark ? '#000' : '#fff';
+  fadeEl.classList.add('on');
+  setTimeout(() => {
+    fn();
+    // keep the screen covered until the new scene's first picture is ready (never longer than 6 s)
+    whenPicture(L.bg && L.bg.el, () => setTimeout(() => fadeEl.classList.remove('on'), 120), 6000);
+  }, 380);
+}
+
+/* =========================================================================
+   THE STORY  (frames 2–18; frame 1 is the title + avatar picker, 19 the end pages)
+   ------------------------------------------------------------------------
+   Each step: text (on-screen words), add (layers), remove (layer ids), clear (start fresh),
+   ready (layer id that must finish, or seconds), advance ('tap' | 'swipe' | 'auto' | 'choice'),
+   hint {x, y} (where the hand icon shows), next (step name to go to).
+   ========================================================================= */
+const V = (id, src, o = {}) => Object.assign({ id, type: 'video', src }, o);
+const AV = (id, layout, o = {}) => Object.assign({ id, type: 'avatars', layout }, o);
+const IMG = (id, src, x, y, w, o = {}) => Object.assign({ id, type: 'img', src: 'img/' + src, x, y, w }, o);
+
+// small/large positions for the LIFE and DEATH words (the clips show them large)
+const SMALL_LIFE  = { left: -.06, top: .085, w: .575 };   // small life/death words on the choice screen (measured from the recording)
+const SMALL_DEATH = { left: .445, top: .071, w: .55 };
+const F17_MAN = { left: .644, top: .658, w: .366 };
+const BRANCH_LOW = { left: 0, top: .08, w: 1 };
+const LIFE_WORDS = { left: .04, top: .245, w: .92 };
+const WORDS_DOWN = { left: 0, top: .19, w: 1 };
+
+const FRAMES = [
+  { key: 'f2', theme: 'dark', steps: [
+    { add: [V('bg', 'f2'), AV('avA', 'front', { show: [0, 6.6] }), AV('avB', 'shore2', { show: [18.4, 999], walk: true, z: 21 })],
+      captions: [[0, 6, 'In the beginning,<br>God created everything'], [7.1, 11, 'Shaping mountains<br>& oceans,'],
+                 [11.7, 15, 'filling the world with life,'], [15.4, 999, 'making <b>You + Me</b>']],
+      ready: 'bg', advance: 'swipe' },
+  ]},
+  { key: 'f3', theme: 'dark', steps: [
+    { text: 'Humans were made unique', add: [V('bg', 'f3-1', { rate: 1.25 })], ready: 'bg', advance: 'auto' },
+    // the tap is accepted after 2 s (no need to wait for the whole clip)
+    { clear: true, add: [V('bg', 'f3-2'), V('hands', 'f3-3', { z: 2 })], ready: 2, advance: 'tap', hint: { x: .5, y: .49 } },
+    // one tap, then the human is formed by itself (3.4 > 3.5 > 3.6); the still endings of each clip are skipped (cut)
+    // the line changes when the human starts forming (f3-5), as in the original
+    { timed: [[4.3, 'because we were designed<br>to reflect God']], add: [V('hands', 'f3-form', { z: 2, rate: 1.5 })], ready: 9.17, advance: 'auto' },
+    // God breathes life (3.7), then the shore comes in early, keeping the same line
+    { text: 'and God breathed<br>life into us', ready: 3.2, advance: 'auto' },   // the face (f3-7) is the end of the same clip
+    { text: 'and God breathed<br>life into us', clear: true, hardCut: true, add: [V('bg', 'f3-8'), V('hand', 'f3-9', { z: 3 }), AV('av', 'shore3', { delay: 2.5, z: 2 })], ready: 4.5, advance: 'swipe' },
+  ]},
+  { key: 'f4', theme: 'light', steps: [ { text: null, add: [V('bg', 'f4')], ready: 'bg', advance: 'swipe' } ]},
+  { key: 'f5', theme: 'light', steps: [ { add: [V('bg', 'f5', { rate: 1.3 })], ready: 'bg', advance: 'swipe',
+    captions: [[0, 5.7, 'Then, God<br>gave us a mission'], [6.6, 999, 'to care for<br>everyone and everything<br>in creation']] } ]},
+  { key: 'f6', theme: 'dark', steps: [
+    // "FREE WILL" is added after a moment; the colourful branch starts growing and carries on into the choice
+    { name: 'freewill', text: 'But God also gave us', timed: [[2.8, 'But God also gave us<br><span class="big">FREE WILL</span>']],
+      add: [V('bg', 'f6-1'), V('branch', 'f6-4', { z: 2, box: BRANCH_LOW, delay: 1.9 })], ready: 4.6, advance: 'auto' },
+    { name: 'choose', text: 'We could choose between', clear: (f) => f.seen.has('life') || f.seen.has('death'),
+      build: (f) => {
+        const back = f.seen.has('life') || f.seen.has('death');
+        return [
+          // coming back: the end picture of the free-will scene as a still (a paused clip often isn't painted on iPhone)
+          back && IMG('bg', 'f6-1-end.jpg', .5, .5, 1, { z: 1 }),
+          back && (f.seen.has('life') ? V('branch', 'f6-5', { z: 2, delay: .6 }) : V('branch', 'f6-4', { z: 2, box: BRANCH_LOW, delay: .6 })),
+          V('life', 'f6-2', { z: 5, box: SMALL_LIFE }),
+          V('death', 'f6-3', { z: 5, box: SMALL_DEATH }),
+        ].filter(Boolean);
+      },
+      ready: 1.5, advance: 'choice',
+      targets: [ { id: 'life', rect: [.03, .145, .42, .325], go: 'life' }, { id: 'death', rect: [.58, .135, .9, .325], go: 'death' } ] },
+    { name: 'life', clear: true, text: null, theme: 'light',
+      add: [V('bg', 'f6-8'), V('branch', 'f6-6', { z: 2, delay: .6 }), V('life', 'f6-2', { z: 5, delay: 2.5 }),
+            V('w1', 'f6-10', { z: 6, delay: 3.75, box: LIFE_WORDS }), V('w2', 'f6-11', { z: 7, delay: 6.9, box: LIFE_WORDS })],
+      ready: 11.25, advance: 'swipe', hint: { x: .78, y: .94 }, next: (f) => f.seen.has('death') ? null : 'choose' },
+    { name: 'death', clear: true, text: null, theme: 'dark',
+      add: [V('bg', 'f6-9'), V('branch', 'f6-7', { z: 2 }), V('death', 'f6-3', { z: 5, delay: 2.5 }),
+            V('w1', 'f6-12', { z: 6, delay: 3.75, box: { left: .07, top: .155, w: .84 } }), V('w2', 'f6-13', { z: 7, delay: 5.6, box: { left: .17, top: .11, w: .83 } }), V('w3', 'f6-14', { z: 8, delay: 7.5, box: { left: .15, top: .21, w: .83 } })],
+      ready: 9.4, advance: 'swipe', hint: { x: .5, y: .9 }, hintColor: 'white', next: (f) => f.seen.has('life') ? null : 'choose' },
+  ]},
+  // the background is mirrored as in the original; after the first tap the whole scene zooms in (1.37x)
+  { key: 'f7', theme: 'dark', steps: [
+    { text: 'Humans chose badly', add: [V('bg', 'f7-1', { flip: true }), V('fig', 'f7-2', { z: 2 }), V('green', 'f6-4', { z: 3 }), V('dark', 'f6-5', { z: 4 })],
+      ready: 6, advance: 'tap', hint: { x: .47, y: .5 } },
+    { zoom: 1.37, remove: ['green', 'dark'],   /* the old branches fade out while the new ones fade in */ text: '<b>“I don’t need God”</b>', add: [V('green2', 'f7-3', { z: 3 }), V('dark2', 'f7-7', { z: 4 })], ready: 2.5, advance: 'tap', hint: { x: .45, y: .5 } },
+    { text: '<b>“I will decide what’s ‘good’<br>and what’s ‘evil’”</b>', add: [V('green2', 'f7-4', { z: 3 }), V('dark2', 'f7-8', { z: 4 })], ready: 2.5, advance: 'tap', hint: { x: .45, y: .5 } },
+    { text: '<b>“I come first”</b>', add: [V('green2', 'f7-5', { z: 3 }), V('dark2', 'f7-9', { z: 4 })], ready: 2.5, advance: 'tap', hint: { x: .47, y: .5 } },
+    // only here does the branch break (f7-6)
+    { text: 'That was when the connection<br>between us and God broke', add: [V('green2', 'f7-6', { z: 3 }), V('dark2', 'f7-10', { z: 4 })], ready: 2.1, advance: 'swipe', hint: { x: .5, y: .5 } },
+  ]},
+  { key: 'f8',  theme: 'dark',  steps: [ { add: [V('bg', 'f8')],  ready: 'bg', advance: 'swipe', hintColor: 'white' } ]},
+  { key: 'f9',  theme: 'dark',  steps: [ { add: [V('bg', 'f9', { cut: { f9: 6.5 } })],  ready: 'bg', advance: 'swipe', hintColor: 'white',
+    captions: [[.4, 999, 'We became less than<br>who we were made to be']] } ]},
+  // ends once the blue human is whole (the clip breaks it apart again after 8 s)
+  { key: 'f10', theme: 'light', steps: [ { add: [V('bg', 'f10', { cut: { f10: 7.9 } })], ready: 'bg', advance: 'swipe', hint: { x: .8, y: .4 } } ]},
+  { key: 'f11', theme: 'dark',  steps: [ { add: [V('bg', 'f11')], ready: 'bg', advance: 'swipe',
+    captions: [[0, 4.5, 'God sent Jesus,<br>the Son who became human,'], [5.2, 999, 'to live among us and<br>show us God’s way again']] } ]},
+  { key: 'f12', theme: 'dark', steps: [
+    { add: [V('bg', 'f12-1', { rate: .94, rates: [[5.8, 7, 3]] })], ready: 'bg', advance: 'tap', early: 4, hint: { x: .55, y: .45 }, captions: [[.2, 999, 'Jesus challenged the way<br>things were and stood up<br>against unfairness']] },
+    { clear: true, add: [V('bg', 'f12-2')], ready: 'bg', advance: 'tap', early: 4, hint: { x: .55, y: .45 }, captions: [[.2, 999, 'Jesus healed the sick,<br>gave sight to the blind<br>and touched people<br>everyone else avoided']] },
+    { clear: true, add: [V('bg', 'f12-3')], ready: 'bg', advance: 'tap', early: 4, hint: { x: .55, y: .45 }, captions: [[.2, 999, 'Jesus gave meaning<br>& purpose to the tired<br>and discouraged']] },
+    { clear: true, add: [V('bg', 'f12-4')], ready: 'bg', advance: 'tap', early: 4, hint: { x: .55, y: .45 }, captions: [[.2, 999, 'Jesus sat with<br>the rejected and<br>cared for the poor']] },
+    { clear: true, theme: 'light', add: [V('bg', 'f12-5'), AV('av', 'front', { delay: 1.5 })], ready: 'bg', advance: 'swipe', captions: [[.2, 999, 'And Jesus showed people<br>that life can have more<br>meaning and purpose']] },
+  ]},
+  { key: 'f13', theme: 'light', steps: [
+    { add: [V('bg', 'f13'), AV('av', 'front'), IMG('jt', 'john-title.png', .5, .256, .42, { delay: 2 })], ready: 5.5, advance: 'tap', hint: { x: .62, y: .30 }, captions: [[.3, 999, 'Most importantly,<br>Jesus reintroduced us to God']] },
+    { add: [IMG('jv', 'john-verse.png', .5, .315, .8)], ready: 5, advance: 'swipe', hint: { x: .5, y: .47 } },
+  ]},
+  { key: 'f14', theme: 'dark', steps: [ { add: [V('bg', 'f14', { rates: [[7.9, 99, 2.5]] })], ready: 'bg', advance: 'swipe', hintColor: 'white', hintDelay: 1.9,
+    captions: [[0, 8.8, 'Then, in the greatest<br>act of love...<br>Jesus died for us']] } ]},
+  { key: 'f15', theme: 'dark', steps: [ { add: [V('bg', 'f15')], ready: 'bg', advance: 'swipe', hintColor: 'white',
+    captions: [[0, 4.6, 'But because Jesus is God,'], [5, 999, 'Jesus rose from the dead<br>on the third day']] } ]},
+  { key: 'f16', theme: 'light', steps: [
+    { add: [V('bg', 'f16-1'), AV('av', 'f16')], ready: 'bg', early: 4.1, advance: 'swipe' },
+  ]},
+  { key: 'f17', theme: 'light', steps: [
+    // the man at the bottom right gets his orb too (f17-2); after a moment the two turn and move up the path (back view)
+    // they turn round, walk a little up the path, and the light passes to the man at the bottom right (his orb fades in)
+    { add: [V('bg', 'f17-1'), AV('av', 'f17a')],
+      extra: [[2.75, () => moveAvatars('av', 'f17a2', { back: true, turn: .36, step: true, small: true, tagAfter: true,
+                 per: { you: { turnAt: 0, delay: .76, dur: 1.6 }, friend: { turnAt: .24, delay: 1.4, dur: 1.2 } } })],
+              [4.4, () => { const r = addLayer({ id: 'manorb', type: 'html', z: 19, build: () => stageOrb(.808, .790, .226) }, stepToken);
+                 r.el.style.transition = 'opacity 1s ease'; playOrbs(r.el); }]],
+      ready: 'bg', advance: 'swipe', captions: [[.2, 999, 'We are called to love people<br>and the world around us,<br>just like Jesus did']] },
+    { clear: true, text: 'And we find our way<br>back to God again',
+      add: [V('bg', 'f17-3'), AV('av', 'f17b'), IMG('jt', 'jer-title.png', .5, .256, .58, { delay: 2 })], ready: 5.5, advance: 'tap', hint: { x: .62, y: .30 } },
+    { add: [IMG('jv', 'jer-verse.png', .5, .43, .84)], ready: 12, advance: 'swipe', hint: { x: .5, y: .67 } },
+    { text: 'We are awakened to our<br>Goodness + Greatness<br>once more', remove: ['jt', 'jv'], ready: 2.5, advance: 'swipe' },
+  ]},
+  { key: 'f18', theme: 'light', steps: [
+    // one line per tap (time to read): Jesus in profile (f18-2) first; on the second line Jesus facing front (f18-1)
+    // fades in and the avatars fade to their new places. Lines change with a quick fade (quick: true).
+    { quick: true, text: 'Jesus invites us to<br>partner with God to<br>make this world better',
+      add: [V('bg', 'f18-2'), AV('av', 'f18a', { delay: .3 })], extra: [[.3, () => preload('f18-1')]],
+      ready: 4, advance: 'tap', hint: { x: .5, y: .88 } },
+    { quick: true, text: 'That’s why I chose to<br>invite Jesus to be the<br>LORD of my life',
+      extra: [[0, () => { const b = addLayer(V('bg2', 'f18-1', { z: 1 }), stepToken); b.el.style.opacity = 0;
+               afterPainted(b.el, () => { b.el.style.transition = 'opacity 1.2s ease'; requestAnimationFrame(() => { b.el.style.opacity = ''; }); });
+               const av = L.av && L.av.el; if (!av) return;
+               av.style.transition = 'opacity .45s ease'; av.style.opacity = 0;
+               setTimeout(() => { moveAvatars('av', 'f18b', { dur: .01 }); setTimeout(() => { av.style.transition = 'opacity .9s ease'; av.style.opacity = 1; }, 300); }, 480); }]],
+      ready: 4.5, advance: 'tap', hint: { x: .5, y: .88 } },
+    { quick: true, text: 'That’s why we gather<br>together at church to<br>remember, grow and<br>live more like Jesus', ready: 4.5, advance: 'tap', hint: { x: .5, y: .88 } },
+    { quick: true, text: 'And that’s the Christian<br>story of <b>God + Us</b> and<br>why I follow Jesus', ready: 4, advance: 'tap', hint: { x: .5, y: .88 } },
+    { quick: true, text: 'Do you want to have a<br>relationship with Jesus?',
+      extra: [[.8, () => addLayer({ id: 'yes', type: 'html', z: 55, build: buildYes }, stepToken)]],
+      ready: 1, advance: 'choice', targets: [], hint: { x: .6, y: .37 } },
+  ]},
+];
+
+function buildYes() {
+  const b = document.createElement('button');
+  b.className = 'yesBtn';
+  b.innerHTML = '<img src="img/yes.png" alt="Yes">';
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    hideHint();
+    b.classList.remove('on');
+    // as in the original: they turn round (you first, then the friend) and walk up towards Jesus, then the prayer
+    // as in the original: both turn round; only the friend (at the front) walks up beside Jesus
+    if (L.av) moveAvatars('av', 'f18d', { back: true, turn: .36, step: true, tagAfter: true,
+      per: { you: { turnAt: .3, still: true }, friend: { turnAt: .8, delay: 1.1, dur: 1.8 } } });
+    setTimeout(() => goPages(0), 3500);
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('on')));
+  return b;
+}
+
+/* =========================================================================
+   ENGINE
+   ========================================================================= */
+let mode = 'title';      // title | picker | story | pages
+let fi = 0, si = 0;      // frame index, step index
+let frameState = null;
+let stepStart = 0, ready = false, timers = [];
+const curFrame = () => FRAMES[fi];
+const curStep = () => curFrame().steps[si];
+
+function stepClips(step, f) {
+  const specs = step.build ? step.build(f || { seen: new Set() }) : (step.add || []);
+  const out = [];
+  specs.forEach(s => { if (s.type === 'video') { out.push(s.src); (s.chain || []).forEach(c => out.push(c)); } });
+  return out;
+}
+function preloadAround() {
+  const f = curFrame();
+  const list = [];
+  f.steps.slice(si + 1, si + 3).forEach(s => list.push(...stepClips(s, frameState)));
+  const nf = FRAMES[fi + 1];
+  if (nf) list.push(...stepClips(nf.steps[0]));
+  list.slice(0, 6).forEach(preload);
+}
+
+function startFrame(index, stepName) {
+  timers.forEach(clearTimeout); timers = [];
+  holdHistory();
+  mode = 'story';
+  startTick();
+  fi = index;
+  frameState = { seen: new Set() };
+  progressEl.classList.add('reset'); progressEl.firstChild.style.width = '0%';
+  requestAnimationFrame(() => requestAnimationFrame(() => progressEl.classList.remove('reset')));
+  clearAll(true);
+  Object.assign(layersEl.style, { transition: 'none', transform: '' });
+  curText = null; textEl.innerHTML = '';
+  if (curFrame().key === 'f6') new Image().src = 'img/f6-1-end.jpg';
+  const s0 = stepName ? curFrame().steps.findIndex(s => s.name === stepName) : 0;
+  runStep(Math.max(0, s0));
+}
+
+function runStep(index) {
+  timers.forEach(clearTimeout); timers = [];
+  hideHint();
+  const f = curFrame();
+  si = index;
+  const step = curStep();
+  stepToken++;
+  const token = stepToken;
+  if (step.name) frameState.seen.add(step.name);
+  const theme = step.theme || f.theme;
+  setChrome(theme, si / f.steps.length, step.menu !== false);
+  layersEl.style.willChange = f.steps.some(s => s.zoom) ? 'transform' : '';
+  if (step.zoom) Object.assign(layersEl.style, { transition: 'transform .8s cubic-bezier(.45,0,.2,1)', transformOrigin: '50% 49%', transform: 'scale(' + step.zoom + ')' });
+
+  let finishLeave = null;
+  const doClear = typeof step.clear === 'function' ? step.clear(frameState) : step.clear;
+  if (doClear) finishLeave = clearAll(false);
+  (step.remove || []).forEach(removeLayer);
+  setText(step.text, theme);
+
+  const specs = step.build ? step.build(frameState) : (step.add || []);
+  const recs = specs.map(s => addLayer(s, token));
+  recs.forEach(r => {
+    if (r.spec.box) placeBox(r.el, r.spec.box);
+    if (r.spec.after) { const a = L[r.spec.after]; if (a) on(a, 'done', () => r.start()); }
+  });
+  if (finishLeave) {
+    // keep the old picture until the new clip shows its first frame
+    const first = recs.find(r => r.spec.type === 'video');
+    const leave = step.hardCut ? () => { leavingEl.style.transition = 'none'; leavingEl.style.opacity = 0; finishLeave(); } : finishLeave;
+    whenPicture(first && first.el, leave, 2500);
+  }
+
+  // timed text / extras
+  (step.timed || []).forEach(([t, html]) => timers.push(setTimeout(() => { if (token === stepToken) setText(html, theme); }, t * 1000 / SPEED)));
+  (step.extra || []).forEach(([t, fn]) => timers.push(setTimeout(() => { if (token === stepToken) fn(); }, t * 1000 / SPEED)));
+
+  // readiness
+  stepStart = performance.now();
+  ready = false; earlyReady = null;
+  let delayed = false;
+  const markReady = () => {
+    if (ready || token !== stepToken) return;
+    // hintDelay: wait a little longer after the clip is ready before the hint shows
+    if (step.hintDelay && !delayed) { delayed = true; timers.push(setTimeout(() => { delayed = 'done'; markReady(); }, step.hintDelay * 1000 / SPEED)); return; }
+    if (delayed === true) return;
+    ready = true; readyAt = performance.now();
+    if (step.advance === 'auto') { advance(); return; }
+    showStepHint();
+  };
+  if (typeof step.ready === 'number') timers.push(setTimeout(markReady, step.ready * 1000 / SPEED));
+  else if (step.ready && L[step.ready]) {
+    on(L[step.ready], 'done', markReady);
+    if (L[step.ready].spec.type === 'video') earlyReady = { rec: L[step.ready], fn: markReady, early: step.early || EARLY };
+  }
+  else timers.push(setTimeout(markReady, 1200));
+  timers.push(setTimeout(markReady, 40000));   // safety net
+  preloadAround();
+}
+
+function showStepHint() {
+  const step = curStep(), theme = step.theme || curFrame().theme;
+  const color = step.hintColor || 'black';   // tap and swipe icons are black (white only on the black scene after Jesus' death)
+  if (step.advance === 'choice') {
+    if (step.targets && step.targets.length) {
+      const t = step.targets.find(t => !frameState.seen.has(t.go)) || step.targets[0];
+      showHint('tap', (t.rect[0] + t.rect[2]) / 2, (t.rect[1] + t.rect[3]) / 2, t.hintColor || color);
+    } else if (step.hint) showHint('tap', step.hint.x, step.hint.y, color);
+    return;
+  }
+  const h = step.hint || { x: .5, y: .5 };
+  showHint(step.advance === 'swipe' ? 'swipe' : 'tap', h.x, h.y, color);
+}
+
+function advance() {
+  const step = curStep();
+  const nextName = typeof step.next === 'function' ? step.next(frameState) : step.next;
+  if (nextName) { runStep(curFrame().steps.findIndex(s => s.name === nextName)); return; }
+  if (nextName === null && typeof step.next === 'function') { nextFrame(); return; }
+  let n = si + 1;
+  // skip branch steps (life/death) that are only reached by choice
+  while (n < curFrame().steps.length && ['life', 'death'].includes(curFrame().steps[n].name)) n++;
+  if (n < curFrame().steps.length) runStep(n);
+  else nextFrame();
+}
+function nextFrame() {
+  hideHint();
+  if (fi + 1 < FRAMES.length) fadeThrough(() => startFrame(fi + 1));
+  else goPages(0);
+}
+function prevFrame() {
+  if (fi > 0) fadeThrough(() => startFrame(fi - 1));
+}
+
+/* =========================================================================
+   GESTURES
+   ========================================================================= */
+let down = null, readyAt = 0;
+view.addEventListener('pointerdown', e => {
+  if (!e.isPrimary) { down = null; return; }   // a second finger cancels the gesture
+  down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), target: e.target };
+});
+view.addEventListener('pointercancel', () => { down = null; });
+view.addEventListener('pointerup', e => {
+  if (!down || e.pointerId !== down.id) return;
+  if (hasPending()) { down = null; return; }   // this tap only resumes the paused clip (see resumePending)
+  const dx = e.clientX - down.x, dy = e.clientY - down.y, d = down; down = null;
+  // menu or settings open: a tap beside them (e.g. on an iPad's side bars) just closes the menu
+  if (sb.classList.contains('open')) { if (!d.target.closest('#sidebar')) closeSidebar(); return; }
+  if (settings.classList.contains('open')) return;
+  if (mode !== 'story') return;
+  if (d.target.closest('button, a, input, #sidebar, #settings')) return;
+  if (performance.now() - stepStart < 600) return;
+  const step = curStep();
+  // a tap or swipe only moves on once the hint is showing, so nothing is skipped by an early tap
+  const canGo = ready && performance.now() - readyAt > 150;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (dx < 0) { if (canGo && step.advance !== 'choice' && step.advance !== 'auto') advance(); }
+    else prevFrame();
+    return;
+  }
+  if (Math.hypot(dx, dy) > 15) return;
+  // tap
+  const r = stage.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  if (step.advance === 'choice') {
+    const t = (step.targets || []).find(t => x >= t.rect[0] && x <= t.rect[2] && y >= t.rect[1] && y <= t.rect[3]);
+    if (t) runStep(curFrame().steps.findIndex(s => s.name === t.go));
+    return;
+  }
+  if (canGo && (step.advance === 'tap' || step.advance === 'swipe')) advance();
+});
+
+// Safari edge-swipe-back and the Android back button: go to the previous frame instead of leaving the app
+function holdHistory() { if (!history.state || history.state.app !== 'godus') history.pushState({ app: 'godus' }, ''); }
+addEventListener('popstate', () => {
+  if (sb.classList.contains('open')) closeSidebar();
+  else if (settings.classList.contains('open')) settings.classList.remove('open');
+  else if (mode === 'story') prevFrame();
+  holdHistory();
+});
+
+/* =========================================================================
+   FRAME 1: TITLE + AVATAR PICKER
+   ========================================================================= */
+function goTitle() {
+  timers.forEach(clearTimeout); timers = [];
+  mode = 'title'; stepToken++;
+  hideHint(); clearAll(true); setText(null); curText = null; textEl.innerHTML = '';
+  setChrome('light', null);
+  const token = stepToken;
+  const v = addLayer(V('bg', 'titlev1'), token);
+  v.el.poster = 'img/title-poster.jpg';
+  addLayer({ id: 'start', type: 'html', z: 30, build: () => {
+    const wrap = document.createElement('div'); wrap.className = 'screen';
+    const b = document.createElement('button'); b.className = 'startBtn'; b.innerHTML = '<img src="img/start.png" alt="Start">';
+    b.addEventListener('click', () => fadeThrough(() => goPicker('you'), false));
+    wrap.appendChild(b);
+    setTimeout(() => b.classList.add('on'), 2600);
+    return wrap;
+  } }, token);
+  ['f2'].forEach(preload);
+}
+
+function goPicker(who, then) {
+  timers.forEach(clearTimeout); timers = [];
+  mode = 'picker'; stepToken++;
+  hideHint(); clearAll(true); curText = null; textEl.innerHTML = '';
+  setChrome('light', null, false);
+  const token = stepToken;
+  addLayer({ id: 'picker', type: 'html', z: 30, instant: true, build: () => buildPicker(who, then) }, token);
+}
+
+function buildPicker(who, then) {
+  const el = document.createElement('div');
+  el.className = 'screen picker';
+  el.innerHTML = `
+    <img class="bg" src="img/avatar-bg.jpg" alt="">
+    <img class="title" src="img/${who === 'you' ? 'title-you' : 'title-friend'}.png" alt="Choose an avatar">
+    <div class="car"></div>
+    <button class="arrow l" aria-label="Previous"></button>
+    <button class="arrow r" aria-label="Next" style="left:94%"></button>
+    <div class="dots">${AVATARS.map(() => '<i></i>').join('')}</div>
+    <input type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done"
+      placeholder="${who === 'you' ? 'Your Name' : 'Your Friend’s Name'}">
+    <button class="nextBtn">NEXT<span>▶</span></button>`;
+  el.querySelector('.arrow.l').style.left = '6%';
+  const car = el.querySelector('.car');
+  const n = AVATARS.length;
+  const imgs = AVATARS.map((a, i) => { const im = document.createElement('img'); im.src = 'img/av-' + a + '.png'; im.alt = ''; car.appendChild(im); return im; });
+  const input = el.querySelector('input');
+  input.value = who === 'you' ? S.youName : S.friendName;
+  let idx = S[who];
+  const place = () => {
+    imgs.forEach((im, i) => {
+      let off = ((i - idx) % n + n) % n; if (off > n / 2) off -= n;
+      const hh = off === 0 ? .42 : .29;
+      const x = off === 0 ? .5 : off === -1 ? .2 : off === 1 ? .8 : off < 0 ? -.2 : 1.2;
+      Object.assign(im.style, { left: x * 100 + '%', top: (.665 - hh) * 100 + '%', height: hh * 100 + '%', width: hh * IMG_AR * (1624 / 750) * 100 + '%',
+        opacity: Math.abs(off) <= 1 ? 1 : 0, zIndex: off === 0 ? 2 : 1 });
+    });
+    el.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === idx));
+  };
+  place();
+  const move = d => { idx = (idx + d + n) % n; place(); };
+  el.querySelector('.arrow.l').addEventListener('click', () => move(-1));
+  el.querySelector('.arrow.r').addEventListener('click', () => move(1));
+  imgs.forEach((im, i) => im.addEventListener('click', () => { idx = i; place(); }));
+  imgs.forEach(im => im.style.pointerEvents = 'auto');
+  let sx = null;
+  car.addEventListener('pointerdown', e => { sx = e.clientX; });
+  car.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 40) move(e.clientX < sx ? 1 : -1); sx = null; });
+  car.style.pointerEvents = 'auto';
+  input.maxLength = NAME_MAX;
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); goNext(); } });
+  // keyboard open: lift the name box + NEXT above it and hold the layout still; put everything back after
+  input.addEventListener('focus', () => el.classList.add('typing'));
+  input.addEventListener('blur', () => {
+    el.classList.remove('typing');
+    setTimeout(() => { if (!typing()) { scrollTo(0, 0); layout(); } }, 300);
+  });
+  // while the keyboard is up the form is lifted; act on press-down so the tap isn't lost when the form drops back
+  let went = false;
+  const nextBtn = el.querySelector('.nextBtn');
+  nextBtn.addEventListener('pointerdown', e => { if (el.classList.contains('typing')) { e.preventDefault(); goNext(); } });
+  nextBtn.addEventListener('click', () => goNext());
+  function goNext() {
+    if (went) return; went = true;
+    input.blur();
+    S[who] = idx;
+    const name = input.value.trim().slice(0, NAME_MAX);
+    if (who === 'you') S.youName = name; else S.friendName = name;
+    save();
+    if (who === 'you') fadeThrough(() => goPicker('friend', then), false);
+    else if (then) fadeThrough(then);
+    else fadeThrough(() => startFrame(0));
+  }
+  setTimeout(() => preload('f2'), 300);
+  return el;
+}
+
+/* =========================================================================
+   FRAME 19: PRAYER, WHAT'S NEXT, RESOURCES, ABOUT US
+   ========================================================================= */
+function goPages(page) {
+  timers.forEach(clearTimeout); timers = [];
+  holdHistory();
+  fadeThrough(() => {
+    mode = 'pages'; stepToken++;
+    hideHint(); clearAll(true); curText = null; textEl.innerHTML = '';
+    setChrome('light', null);
+    addLayer({ id: 'pages', type: 'html', z: 30, instant: true, build: () => buildPages(page) }, stepToken);
+  });
+}
+function buildPages(page) {
+  const el = document.createElement('div');
+  el.className = 'screen';
+  const hot = (key, x, y, w, h, label) => `<a href="${LINKS[key]}" target="_blank" rel="noopener noreferrer" aria-label="${label}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></a>`;
+  el.innerHTML = `
+    <div class="pages">
+      <div class="page"><img src="img/prayer-bg.jpg" alt="">
+        <div class="prayer" role="article" aria-label="Prayer">${PRAYER}
+        </div></div>
+      <div class="page"><img src="img/whatsnext.jpg" alt="What's next?"></div>
+      <div class="page"><img src="img/resources.jpg" alt="Resources">
+        ${hot('bible', 50, 35.2, 18, 7, 'Bible App')}
+        ${hot('instagram', 16, 54.3, 15, 7, 'Instagram')}
+        ${hot('youtube', 38.5, 54.3, 15, 7, 'YouTube')}
+        ${hot('spotify', 61, 54.3, 15, 7, 'Spotify')}
+        ${hot('music', 83.5, 54.3, 15, 7, 'Apple Music')}
+        ${hot('website', 50, 64.6, 56, 5.5, 'Website')}
+      </div>
+      <div class="page"><img src="img/about.jpg" alt="About Us">
+        <button class="hot playAgain" style="left:86%;top:90.5%"><span>PLAY<br>AGAIN</span></button>
+      </div>
+    </div>
+    <div class="pdots">${'<i></i>'.repeat(4)}</div>`;
+  const sc = el.querySelector('.pages');
+  const dots = [...el.querySelectorAll('.pdots i')];
+  const update = () => {
+    const p = Math.round(sc.scrollLeft / sc.clientWidth);
+    sc.dataset.page = p;
+    dots.forEach((d, i) => d.classList.toggle('on', i === p));
+    el.querySelector('.pdots').classList.toggle('darkbg', p === 1 || p === 3);
+    setChrome(p === 3 ? 'dark' : 'light', null);
+    progressEl.classList.remove('on');
+  };
+  sc.addEventListener('scroll', update, { passive: true });
+  // Play again = a fresh session: names and avatar choices are cleared
+  el.querySelector('.playAgain').addEventListener('click', () => {
+    Object.assign(S, { you: 0, friend: 3, youName: '', friendName: '' });
+    try { localStorage.removeItem('godus'); } catch (e) {}
+    fadeThrough(goTitle);
+  });
+  sc.dataset.page = page;
+  requestAnimationFrame(() => { sc.scrollLeft = page * sc.clientWidth; update(); });
+  return el;
+}
+
+/* =========================================================================
+   MENU
+   ========================================================================= */
+const sb = document.getElementById('sidebar');
+function openSidebar() { sb.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => sb.classList.add('show'))); }
+function closeSidebar() { sb.classList.remove('show'); setTimeout(() => sb.classList.remove('open'), 350); }
+document.getElementById('menuBtn').addEventListener('click', openSidebar);
+sb.querySelector('.dim').addEventListener('click', closeSidebar);
+document.getElementById('sbHome').addEventListener('click', () => { closeSidebar(); fadeThrough(goTitle); });
+document.getElementById('sbAbout').addEventListener('click', () => { closeSidebar(); goPages(3); });
+const settings = document.getElementById('settings');
+document.getElementById('sbClose').addEventListener('click', closeSidebar);
+document.getElementById('setClose').addEventListener('click', () => settings.classList.remove('open'));
+document.getElementById('setRestart').addEventListener('click', () => { settings.classList.remove('open'); fadeThrough(goTitle); });
+document.getElementById('setAvatars').addEventListener('click', () => {
+  settings.classList.remove('open');
+  const wasStory = mode === 'story', f = fi;
+  fadeThrough(() => goPicker('you', wasStory ? () => startFrame(f) : null), false);
+});
+
+/* =========================================================================
+   PAUSE + RESUME: app switch, lock screen, back/forward cache, phone turned sideways
+   ========================================================================= */
+let heldVideos = [];
+function holdVideos() {
+  heldVideos = heldVideos.concat([...document.querySelectorAll('#view video')].filter(v => !v.paused && !v.ended && !heldVideos.includes(v)));
+  heldVideos.forEach(v => v.pause());
+}
+function resumeVideos() {
+  const list = heldVideos; heldVideos = [];
+  list.forEach(v => { if (v.isConnected && v.getAttribute('src')) safePlay(v); });
+}
+const sideways = matchMedia('(orientation: landscape) and (max-height: 500px) and (min-aspect-ratio: 4/3)');
+const onSideways = () => { if (sideways.matches) holdVideos(); else if (!document.hidden) { resumeVideos(); layout(); } };
+if (sideways.addEventListener) sideways.addEventListener('change', onSideways); else if (sideways.addListener) sideways.addListener(onSideways);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { holdVideos(); return; }
+  if (!sideways.matches) resumeVideos();
+  if (mode === 'story') startTick();
+});
+addEventListener('pagehide', holdVideos);
+addEventListener('pageshow', e => {
+  if (!e.persisted) return;            // back from the back/forward cache: carry on where we were
+  layout();
+  if (mode === 'story') startTick();
+  if (!sideways.matches && !document.hidden) resumeVideos();
+});
+
+/* Letterbox colour: when the stage doesn't fill the screen, tint the edges with the scene's edge colour */
+const edgeCv = document.createElement('canvas'); edgeCv.width = 2; edgeCv.height = 1;
+const edgeCx = edgeCv.getContext('2d', { willReadFrequently: true });
+function edgeSource() {
+  if (mode === 'picker') return stage.querySelector('.picker .bg');
+  if (mode === 'pages') { const sc = stage.querySelector('.pages'); const pg = sc && sc.children[+(sc.dataset.page || 0)]; return pg && pg.querySelector('img'); }
+  if (L.bg && L.bg.el && L.bg.el.tagName === 'VIDEO' && L.bg.el.readyState >= 2) return L.bg.el;
+  return null;
+}
+setInterval(() => {
+  if (!view.classList.contains('letterbox') || document.hidden) return;
+  const src = edgeSource();
+  if (!src || (src.tagName === 'IMG' && !src.complete)) return;
+  const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight;
+  if (!sw || !sh) return;
+  const side = stageRect.x > 0.5;                         // bars left/right, else top/bottom
+  try {
+    if (side) { edgeCx.drawImage(src, 0, 0, sw * .04, sh, 0, 0, 1, 1); edgeCx.drawImage(src, sw * .96, 0, sw * .04, sh, 1, 0, 1, 1); }
+    else      { edgeCx.drawImage(src, 0, 0, sw, sh * .025, 0, 0, 1, 1); edgeCx.drawImage(src, 0, sh * .975, sw, sh * .025, 1, 0, 1, 1); }
+    const d = edgeCx.getImageData(0, 0, 2, 1).data;
+    view.style.backgroundColor = `rgb(${(d[0] + d[4]) >> 1},${(d[1] + d[5]) >> 1},${(d[2] + d[6]) >> 1})`;
+  } catch (e) {}
+}, 500);
+
+/* =========================================================================
+   STORY WORDS: story-text.txt (next to this page) holds every line of story text and the prayer,
+   so the words, line breaks, sizes and spacing can be changed without touching this code.
+   ========================================================================= */
+let PRAYER = '<p>Dear Jesus,</p><p>Thank You for loving me<br>and giving Your life<br>in exchange for mine.</p>' +
+  '<p>I want to know You<br>and live by Your example.<br>I want to hear Your voice<br>and be changed.</p>' +
+  '<p>Forgive me for the wrong<br>things I’ve thought and done.<br>Help me to choose goodness<br>in my broken humanity.</p>' +
+  '<p>Step into my heart.</p><p>Teach me how I can<br>do my part in Your plan<br>for a better world.</p><p>Amen.</p>';
+// every story line, in order, with a label like "Frame 3 - 2" (the same words twice in one frame share a label)
+function textSlots() {
+  const out = [];
+  FRAMES.forEach(f => {
+    const n = f.key.slice(1), seen = new Map();
+    const slot = (get, set) => {
+      const html = get(); if (!html) return;
+      let e = seen.get(html);
+      if (!e) { e = { label: 'Frame ' + n + ' - ' + (seen.size + 1), html, sets: [] }; seen.set(html, e); out.push(e); }
+      e.sets.push(set);
+    };
+    f.steps.forEach(st => {
+      slot(() => st.text, v => { st.text = v; });
+      (st.captions || []).forEach(c => slot(() => c[2], v => { c[2] = v; }));
+      (st.timed || []).forEach(c => slot(() => c[1], v => { c[1] = v; }));
+    });
+  });
+  return out;
+}
+const escHtml = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// file words -> screen: new line = new line, **bold**, !!BIG BOLD!!
+function wordsToHtml(lines) {
+  return lines.map(l => escHtml(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/!!(.+?)!!/g, '<span class="big">$1</span>')).join('<br>');
+}
+function htmlToWords(html) {
+  return html.replace(/<br>/g, '\n').replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<span class="big">(.*?)<\/span>/g, '!!$1!!')
+    .replace(/&amp;/g, '&');
+}
+function applyStoryText(txt) {
+  const blocks = {}; let cur = null;
+  txt.replace(/\r/g, '').split('\n').forEach(raw => {
+    const line = raw.replace(/\s+$/, '');
+    if (/^\s*#/.test(line)) return;                                   // notes
+    const m = line.match(/^\s*\[(.+)\]\s*$/);
+    if (m) { cur = blocks[m[1].trim().toLowerCase()] = { lines: [], opts: {} }; return; }
+    if (!cur) return;
+    const o = line.match(/^\s*@\s*([a-z ]+?)\s+(-?[\d.]+)\s*$/i);    // per-line setting, e.g. @size 5.4
+    if (o) { cur.opts[o[1].toLowerCase()] = parseFloat(o[2]); return; }
+    cur.lines.push(line.trim());
+  });
+  Object.values(blocks).forEach(b => { while (b.lines.length && !b.lines[0]) b.lines.shift(); while (b.lines.length && !b.lines[b.lines.length - 1]) b.lines.pop(); });
+  // [Settings]: the look of all story text
+  const st = blocks['settings'];
+  if (st) {
+    const kv = {};
+    st.lines.forEach(l => { const m = l.match(/^(.+?)\s*=\s*(-?[\d.]+)/); if (m) kv[m[1].trim().toLowerCase()] = parseFloat(m[2]); });
+    const css = [];
+    if (kv['size']) css.push('font-size:' + kv['size'] + 'em');
+    if (kv['line spacing']) css.push('line-height:' + kv['line spacing']);
+    if (kv['letter spacing'] != null) css.push('letter-spacing:' + kv['letter spacing'] + 'em');
+    if (kv['weight']) css.push('font-weight:' + kv['weight']);
+    const el = document.createElement('style');
+    el.textContent = '#text .t{' + css.join(';') + '}' + (kv['top'] != null ? '#text{top:' + kv['top'] + '%}' : '') +
+      (kv['prayer size'] ? '.prayer{font-size:' + kv['prayer size'] + 'em}' : '') + (kv['prayer line spacing'] ? '.prayer{line-height:' + kv['prayer line spacing'] + '}' : '');
+    document.head.appendChild(el);
+    TEXT_BASE = kv['size'] || TEXT_BASE;
+  }
+  textSlots().forEach(e => {
+    const b = blocks[e.label.toLowerCase()]; if (!b || !b.lines.length) return;
+    let html = wordsToHtml(b.lines);
+    const o = b.opts, sty = [];
+    if (o.size) sty.push('font-size:' + (o.size / TEXT_BASE).toFixed(4) + 'em');
+    if (o.spacing) sty.push('line-height:' + o.spacing);
+    if (o.down) sty.push('position:relative;top:calc(var(--u) * ' + (o.down * 2.1653).toFixed(3) + ')');
+    if (sty.length) html = '<div style="' + sty.join(';') + '">' + html + '</div>';
+    e.sets.forEach(set => set(html));
+  });
+  const pr = blocks['prayer'];
+  if (pr && pr.lines.length) {
+    const paras = []; let p = [];
+    pr.lines.forEach(l => { if (l) p.push(l); else if (p.length) { paras.push(p); p = []; } });
+    if (p.length) paras.push(p);
+    PRAYER = paras.map(p => '<p>' + wordsToHtml(p) + '</p>').join('');
+  }
+}
+let TEXT_BASE = 6.67;
+// (for the team) builds the text file from the lines written in this code
+function storyTextFile() {
+  return textSlots().map(e => '[' + e.label + ']\n' + htmlToWords(e.html)).join('\n\n') + '\n\n[Prayer]\n' +
+    PRAYER.replace(/<\/p><p>/g, '\n\n').replace(/<\/?p>/g, '').replace(/<br>/g, '\n') + '\n';
+}
+
+/* Debug helper: add #f6 (etc.) to the address to jump straight to a frame */
+function boot() {
+  const jump = location.hash.match(/^#f(\d+)(?:-(\w+))?$/);
+  if (jump) { const i = FRAMES.findIndex(f => f.key === 'f' + jump[1]); if (i >= 0) startFrame(i, jump[2]); else if (jump[1] === '19') goPages(0); else goTitle(); }
+  else if (location.hash === '#picker') goPicker('you');
+  else goTitle();
+}
+// load the words file first (never wait more than 2.5 s; the built-in words are used if it can't be read)
+let booted = false;
+const bootOnce = () => { if (!booted) { booted = true; boot(); } };
+setTimeout(bootOnce, 2500);
+fetch('story-text.txt', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => { if (t && !booted) { try { applyStoryText(t); } catch (e) {} } })
+  .catch(() => {}).then(bootOnce);
+</script>
+</body>
+</html>
