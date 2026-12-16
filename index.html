@@ -30,6 +30,7 @@
   .alpha .src { opacity: 0; }
   .fadein { opacity: 0; transition: opacity .5s ease; }
   .fadein.on { opacity: 1; }
+  .pimg.fadein { transition: opacity .9s ease; }   /* Bible verse pictures: a slower, gentler fade */
   #leaving { position: absolute; inset: 0; z-index: 0; transition: opacity .5s ease; }
   #layers { position: absolute; inset: 0; z-index: 1; }
 
@@ -68,6 +69,7 @@
     font-size: 3.6em; font-weight: 500; color: #fff; }
   .orb { position: absolute; overflow: hidden; pointer-events: none; }
   .orb .orbclip { position: absolute; left: 0; top: 0; width: 200%; height: 100%; }
+  .orb.bright { overflow: visible; clip-path: inset(0); filter: brightness(1.3) saturate(1.2) drop-shadow(0 0 5px rgba(255, 236, 170, .9)); }   /* Frame 17-1: bigger, brighter orbs */
   .glow { position: absolute; left: 50%; width: 40%; aspect-ratio: 1; transform: translate(-50%, -50%);
     background:
       conic-gradient(from 45deg, transparent 0 20deg, rgba(255,255,255,.95) 22deg 23deg, transparent 25deg 110deg, rgba(255,255,255,.95) 112deg 113deg, transparent 115deg 200deg, rgba(255,255,255,.95) 202deg 203deg, transparent 205deg 290deg, rgba(255,255,255,.95) 292deg 293deg, transparent 295deg) center / 100% 100%,
@@ -247,7 +249,7 @@
 /* UPDATE CHECK: Home Screen apps on iPhone can keep an old copy of this page for a long time.
    On opening, ask the site for its current page; if its BUILD differs, load it under a fresh address (?v=...).
    Change BUILD every time a new version is uploaded. */
-const BUILD = '2026-12-15.5';
+const BUILD = '2026-12-16.6';
 (function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   fetch('index.html?check=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
@@ -588,7 +590,9 @@ function addLayer(spec, token) {
       if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
       rec.done = true;
     } else if (spec.type === 'video') { setRate(vid(rec.el), spec.rate); safePlay(vid(rec.el)); }
-    requestAnimationFrame(() => rec.el.classList.add('on'));
+    // pictures fade only once they are decoded, so a picture still loading never pops in after its fade has run
+    if (spec.type === 'img' && rec.el.decode) { const show = () => requestAnimationFrame(() => requestAnimationFrame(() => rec.el.classList.add('on'))); rec.el.decode().then(show, show); }
+    else requestAnimationFrame(() => rec.el.classList.add('on'));
     if (spec.type === 'avatars') playOrbs(rec.el);
     if (spec.type === 'avatars' && spec.walk) requestAnimationFrame(() => requestAnimationFrame(() => walkIn(rec.el)));
   };
@@ -705,8 +709,8 @@ const AV_LAYOUTS = {
   shore2: { you: { x: .580, top: .639, h: .201 }, friend: { x: .762, top: .644, h: .201 }, tag: 'under' },
   shore3: { you: { x: .505, top: .652, h: .191 }, friend: { x: .650, top: .652, h: .191 }, tag: 'pill' },
   f16:    { you: { x: .284, top: .588, h: .683 }, friend: { x: .718, top: .582, h: .683 }, tag: 'pill', glow: true },
-  f17a:   { you: { x: .202, top: .761, h: .278 }, friend: { x: .508, top: .760, h: .278 }, tag: 'pill', glow: true },
-  f17a2:  { you: { x: .190, top: .721, h: .240 }, friend: { x: .505, top: .722, h: .240 }, tag: 'under', glow: true },
+  f17a:   { you: { x: .202, top: .761, h: .278 }, friend: { x: .508, top: .760, h: .278 }, tag: 'pill', glow: true, orb: 1.6 },
+  f17a2:  { you: { x: .190, top: .721, h: .240 }, friend: { x: .505, top: .722, h: .240 }, tag: 'under', glow: true, orb: 1.6 },
   f17b:   { you: { x: .282, top: .708, h: .622 }, friend: { x: .718, top: .720, h: .622 }, tag: 'pill', glow: true },
   f18a:   { you: { x: .234, top: .437, h: .339 }, friend: { x: .490, top: .437, h: .339 }, tag: 'under' },
   f18c:   { you: { x: .180, top: .437, h: .339 }, friend: { x: .800, top: .437, h: .339 }, tag: 'under' },
@@ -737,7 +741,7 @@ function buildAvatars(spec) {
     const fig = AV_FIG[AVATARS[S[who]] + (spec.back ? 'b' : '')];
     if (fig) { img.style.setProperty('--k', (AV_H / (fig[1] - fig[0])).toFixed(4)); img.style.transformOrigin = '50% ' + (fig[1] / 873 * 100).toFixed(2) + '%'; }
     f.appendChild(img);
-    if (lay.glow || spec.glow) f.appendChild(makeOrb(p, wFrac, who === 'friend' ? 1.5 : 0, AVATARS[S[who]] + (spec.back ? 'b' : '')));
+    if (lay.glow || spec.glow) f.appendChild(makeOrb(p, wFrac, who === 'friend' ? 1.5 : 0, AVATARS[S[who]] + (spec.back ? 'b' : ''), lay.orb));
     const tagStyle = spec.tag || (lay.tags && lay.tags[who]) || lay.tag;
     if (tagStyle === 'pill') { const t = document.createElement('div'); t.className = 'tag'; t.style.top = ((855 - AV_H) / 873 * 100 - 1).toFixed(2) + '%'; t.textContent = nameText(who); f.appendChild(t); }
     if (tagStyle === 'under') { const t = document.createElement('div'); t.className = 'under'; t.textContent = nameText(who); f.appendChild(t); }
@@ -767,11 +771,11 @@ function orbVideo(offset) {
   if (offset) v.addEventListener('loadedmetadata', () => { try { v.currentTime = offset; } catch (e) {} }, { once: true });
   return el;
 }
-function makeOrb(p, wFrac, offset, key) {
+function makeOrb(p, wFrac, offset, key, big = 1) {
   const fig = AV_FIG[key] || [35, 855], k = AV_H / (fig[1] - fig[0]);
   const [xp, yf] = ORB_AT[key] || [50, .24];
-  const figH = p.h * AV_H / 873, sc = 1.45 * figH;                 // clip half (375x1624) scaled to this fraction of the stage height
-  const box = document.createElement('div'); box.className = 'orb';
+  const figH = p.h * AV_H / 873, sc = 1.45 * figH * big;                 // clip half (375x1624) scaled to this fraction of the stage height
+  const box = document.createElement('div'); box.className = big !== 1 ? 'orb bright' : 'orb';
   const w = .5 * sc / wFrac * 100, h = sc / p.h * 100;            // in % of the avatar box
   const cx = 50 + k * (xp - 50), cy = (fig[1] - (1 - yf) * AV_H) / 873 * 100;   // chest centre in % of the avatar box
   Object.assign(box.style, { width: w + '%', height: h + '%', left: (cx - ORB_X * w) + '%', top: (cy - ORB_Y * h) + '%' });
@@ -779,9 +783,9 @@ function makeOrb(p, wFrac, offset, key) {
   return box;
 }
 // an orb placed straight on the stage (centre x, y and figure height as fractions of the stage)
-function stageOrb(x, y, figH) {
-  const sc = 1.45 * figH, box = document.createElement('div');
-  box.className = 'orb';
+function stageOrb(x, y, figH, big = 1) {
+  const sc = 1.45 * figH * big, box = document.createElement('div');
+  box.className = big !== 1 ? 'orb bright' : 'orb';
   Object.assign(box.style, { width: .5 * sc * 100 + '%', height: sc * 100 + '%', left: (x - ORB_X * .5 * sc) * 100 + '%', top: (y - ORB_Y * sc) * 100 + '%' });
   box.appendChild(orbVideo(0));
   const wrap = document.createElement('div'); wrap.className = 'layer'; wrap.appendChild(box);
@@ -884,7 +888,8 @@ function setText(html, theme) {
     [...t.querySelectorAll('.ch')].slice(0, n).forEach(x => { x.style.transition = 'none'; x.style.webkitMaskPosition = x.style.maskPosition = '0 0'; });
   }
   textEl.appendChild(t);
-  setTimeout(() => t.classList.add('on'), quick ? 200 : 350);
+  const wait = st && st.textWait && !extends_ && prev ? 750 : (quick ? 200 : 350);   // textWait: old words fully gone first
+  setTimeout(() => t.classList.add('on'), wait);
 }
 
 const hintEl = document.getElementById('hint');
@@ -892,7 +897,8 @@ let hintTimer = null;
 const hintImg = document.createElement('img');
 hintImg.alt = '';
 hintEl.appendChild(hintImg);
-['tap', 'swipe'].forEach(k => { new Image().src = 'img/hint-' + k + '-black.png'; }); new Image().src = 'img/hint-swipe-white.png';
+['tap', 'swipe'].forEach(k => { new Image().src = 'img/hint-' + k + '-black.png'; });
+const versePics = []; setTimeout(() => ['john-title', 'john-verse', 'jer-title', 'jer-verse'].forEach(n => { const i = new Image(); i.src = 'img/' + n + '.png'; versePics.push(i); }), 5000);   // load the verse pictures well before they are needed new Image().src = 'img/hint-swipe-white.png';
 function showHint(kind, x, y, color) {
   hideHint();
   hintTimer = setTimeout(() => {
@@ -1004,10 +1010,10 @@ const FRAMES = [
   { key: 'f6', theme: 'dark', steps: [
     // Each scene is ONE ready-made video (f6-scene-*.mp4): background, branch, LIFE/DEATH words and the word clips are
     // baked together with their original delays and fades, so the phone plays one video instead of five or six at once.
-    // f6-scene-free carries on into the choice: its small LIFE/DEATH words appear at 4.6, when the choice step starts.
-    { name: 'freewill', text: 'But God also gave us', timed: [[2.8, 'But God also gave us<br><span class="big">FREE WILL</span>']],
-      add: [V('bg', 'f6-scene-free-a', { loop: ['f6-scene-free-loop', 16.3] })], ready: 4.6, advance: 'auto' },
-    { name: 'choose', text: 'We could choose between', clear: (f) => f.seen.has('life') || f.seen.has('death'),
+    // f6-scene-free3 carries on into the choice: its small LIFE/DEATH words appear at 6.1, when the choice step starts.
+    { name: 'freewill', text: 'But God also gave us', timed: [[1.9, 'But God also gave us<br><span class="big">FREE WILL</span>']],   // with the branch
+      add: [V('bg', 'f6-scene-free3-a', { loop: ['f6-scene-free3-loop', 17.8] })], syncBg: true, ready: 6.1, advance: 'auto' },   // FREE WILL stays ~3.4 s
+    { name: 'choose', text: 'We could choose between', textWait: true, clear: (f) => f.seen.has('life') || f.seen.has('death'),
       // coming back: the choice scene again, with the branch of the side already seen
       build: (f) => (f.seen.has('life') || f.seen.has('death'))
         ? [f.seen.has('life') ? V('bg', 'f6-scene-back-life-a', { loop: ['f6-scene-back-life-loop', 13.1] })
@@ -1015,11 +1021,11 @@ const FRAMES = [
       ready: 1.5, advance: 'choice',
       targets: [ { id: 'life', rect: [.03, .145, .42, .325], go: 'life' }, { id: 'death', rect: [.58, .135, .9, .325], go: 'death' } ] },
     { name: 'life', clear: true, text: null, theme: 'light',
-      add: [V('bg', 'f6-scene-life-a', { loop: ['f6-scene-life-loop', 18.6] })], extra: [[2, () => preload('f6-scene-back-life-a')]],
-      ready: 11.25, advance: 'swipe', hint: { x: .78, y: .94 }, next: (f) => f.seen.has('death') ? null : 'choose' },
+      syncBg: true, add: [V('bg', 'f6-scene-life-a', { loop: ['f6-scene-life-loop', 18.6] })], extra: [[2, () => preload('f6-scene-back-life-a')]],
+      ready: 11.25, advance: 'swipe', hint: { x: .8, y: .86 }, next: (f) => f.seen.has('death') ? null : 'choose' },
     { name: 'death', clear: true, text: null, theme: 'dark',
-      add: [V('bg', 'f6-scene-death-a', { loop: ['f6-scene-death-loop', 19.0] })], extra: [[2, () => preload('f6-scene-back-death-a')]],
-      ready: 9.4, advance: 'swipe', hint: { x: .5, y: .9 }, hintColor: 'white', next: (f) => f.seen.has('life') ? null : 'choose' },
+      syncBg: true, add: [V('bg', 'f6-scene-death-a', { loop: ['f6-scene-death-loop', 19.0] })], extra: [[2, () => preload('f6-scene-back-death-a')]],
+      ready: 9.4, advance: 'swipe', hint: { x: .22, y: .89 }, hintColor: 'white', next: (f) => f.seen.has('life') ? null : 'choose' },
   ]},
   // the background is mirrored as in the original; after the first tap the whole scene zooms in (1.37x)
   { key: 'f7', theme: 'dark', steps: [
@@ -1062,7 +1068,7 @@ const FRAMES = [
     { add: [V('bg', 'f17-1-a', { loop: ['f17-1-loop', 4] }), AV('av', 'f17a')],
       extra: [[2.75, () => moveAvatars('av', 'f17a2', { back: true, turn: .36, step: true, small: true, tagAfter: true,
                  per: { you: { turnAt: 0, delay: .76, dur: 1.6 }, friend: { turnAt: .24, delay: 1.4, dur: 1.2 } } })],
-              [4.4, () => { const r = addLayer({ id: 'manorb', type: 'html', z: 19, build: () => stageOrb(.808, .790, .226) }, stepToken);
+              [4.4, () => { const r = addLayer({ id: 'manorb', type: 'html', z: 19, build: () => stageOrb(.808, .790, .226, 1.6) }, stepToken);
                  r.el.style.transition = 'opacity 1s ease'; playOrbs(r.el); }]],
       ready: 'bg', advance: 'swipe', captions: [[.2, 999, 'We are called to love people<br>and the world around us,<br>just like Jesus did']] },
     { clear: true, text: 'And we find our way<br>back to God again',
@@ -1185,9 +1191,21 @@ function runStep(index) {
     whenPicture(first && first.el, leave, 2500);
   }
 
+  // syncBg: the step's timings count from when its background video really starts playing (a big clip can take a
+  // moment to load; the words must not run ahead of the picture). Otherwise they count from now.
+  const clock = fn => {
+    const bg = step.syncBg && recs.find(r => r.spec.id === 'bg' && r.spec.type === 'video');
+    if (!bg) { fn(0); return; }
+    const v = vid(bg.el);
+    let went = false;
+    const go = () => { if (went || token !== stepToken) return; went = true; fn((v.currentTime || 0) / (v.playbackRate || SPEED) * 1000); };
+    if (!v.paused && v.readyState >= 3) go(); else { v.addEventListener('playing', go, { once: true }); timers.push(setTimeout(go, 8000)); }
+  };
+  const at = (t, fn) => clock(off => timers.push(setTimeout(() => { if (token === stepToken) fn(); }, Math.max(0, t * 1000 / SPEED - off))));
+
   // timed text / extras
-  (step.timed || []).forEach(([t, html]) => timers.push(setTimeout(() => { if (token === stepToken) setText(html, theme); }, t * 1000 / SPEED)));
-  (step.extra || []).forEach(([t, fn]) => timers.push(setTimeout(() => { if (token === stepToken) fn(); }, t * 1000 / SPEED)));
+  (step.timed || []).forEach(([t, html]) => at(t, () => setText(html, theme)));
+  (step.extra || []).forEach(([t, fn]) => at(t, fn));
 
   // readiness
   stepStart = performance.now();
@@ -1202,7 +1220,7 @@ function runStep(index) {
     if (step.advance === 'auto') { advance(); return; }
     showStepHint();
   };
-  if (typeof step.ready === 'number') timers.push(setTimeout(markReady, step.ready * 1000 / SPEED));
+  if (typeof step.ready === 'number') at(step.ready, markReady);
   else if (step.ready && L[step.ready]) {
     on(L[step.ready], 'done', markReady);
     if (L[step.ready].spec.type === 'video') earlyReady = { rec: L[step.ready], fn: markReady, early: step.early || EARLY };
